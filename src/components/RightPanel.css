@@ -1,0 +1,519 @@
+.figuma-right-panel {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 256px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.09),
+    0 1px 4px rgba(0, 0, 0, 0.04);
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: auto;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #2c2c2c;
+  box-sizing: border-box;
+}
+
+.figuma-right-panel--empty {
+  bottom: auto;
+}
+
+.figuma-right-panel *,
+.figuma-right-panel *::before,
+.figuma-right-panel *::after {
+  box-sizing: border-box;
+}
+
+.figuma-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.figuma-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e1e1e;
+  letter-spacing: -0.01em;
+}
+
+.figuma-panel-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: #757575;
+  background: #f5f5f5;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.figuma-page-bg-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.figuma-page-swatch {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #e2e2e5 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e2e5 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e2e5 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e2e5 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+  transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.figuma-page-swatch:hover {
+  transform: scale(1.04);
+  border-color: rgba(0, 0, 0, 0.24);
+}
+
+.figuma-page-swatch-fill {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.figuma-page-bg-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition: opacity 0.12s ease;
+}
+
+.figuma-page-bg-meta.is-hidden {
+  opacity: 0.45;
+}
+
+.figuma-page-hex-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #1e1e1e;
+  font-family: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+.figuma-page-bg-sub {
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #8c8c8c;
+}
+
+.figuma-panel-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.14) transparent;
+}
+
+.figuma-panel-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.figuma-panel-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+}
+
+.figuma-section {
+  padding: 12px 14px;
+  border-bottom: 1px solid #efefef;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.figuma-section--last {
+  border-bottom: none;
+  padding-bottom: 16px;
+}
+
+.figuma-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #1e1e1e;
+  letter-spacing: 0.005em;
+}
+
+.figuma-section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.figuma-sublabel {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #8c8c8c;
+  margin-top: 2px;
+}
+
+.figuma-align-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  background: #f7f7f8;
+  padding: 3px;
+  border-radius: 8px;
+}
+
+.figuma-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.figuma-row-with-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.figuma-row-with-lock {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.figuma-action-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #f5f5f5;
+  padding: 2px;
+  border-radius: 7px;
+}
+
+.figuma-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  outline: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #333333;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.figuma-icon-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.figuma-icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.figuma-icon-btn.is-active {
+  background: rgba(13, 153, 255, 0.14);
+  color: #0d99ff;
+}
+
+.figuma-icon-btn:disabled {
+  color: #c2c2c2;
+  cursor: not-allowed;
+}
+
+.figuma-num-field {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 7px;
+  background: #f5f5f5;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  gap: 5px;
+  min-width: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.figuma-num-field:hover:not(.is-disabled) {
+  background: #efefef;
+}
+
+.figuma-num-field:focus-within:not(.is-disabled) {
+  background: #ffffff;
+  border-color: #0d99ff;
+  box-shadow: 0 0 0 2px rgba(13, 153, 255, 0.14);
+}
+
+.figuma-num-field.is-disabled {
+  opacity: 0.5;
+}
+
+.figuma-num-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #8c8c8c;
+  cursor: ew-resize;
+  flex-shrink: 0;
+  min-width: 12px;
+}
+
+.figuma-num-field.is-disabled .figuma-num-prefix {
+  cursor: default;
+}
+
+.figuma-num-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  color: #1e1e1e;
+  font-family: inherit;
+  padding: 0;
+}
+
+.figuma-num-suffix {
+  font-size: 10.5px;
+  color: #8c8c8c;
+  flex-shrink: 0;
+}
+
+.figuma-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.figuma-slider-num {
+  width: 74px;
+  flex-shrink: 0;
+}
+
+.figuma-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  margin: 0;
+}
+
+.figuma-range-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.figuma-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #0d99ff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.figuma-range-slider:not(:disabled)::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.figuma-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  background: #f5f5f5;
+  border-radius: 7px;
+  padding: 0 8px;
+  gap: 6px;
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.figuma-select-wrap:hover {
+  background: #efefef;
+}
+
+.figuma-select-wrap:focus-within {
+  background: #ffffff;
+  border-color: #0d99ff;
+}
+
+.figuma-select-icon {
+  color: #757575;
+  flex-shrink: 0;
+}
+
+.figuma-select {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  color: #1e1e1e;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.figuma-paint-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.figuma-paint-pill {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px 0 5px;
+  background: #f5f5f5;
+  border-radius: 7px;
+  gap: 7px;
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.figuma-paint-pill:hover {
+  background: #efefef;
+}
+
+.figuma-paint-pill:focus-within {
+  background: #ffffff;
+  border-color: #0d99ff;
+}
+
+.figuma-swatch-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.1s ease;
+}
+
+.figuma-swatch-btn:hover {
+  transform: scale(1.08);
+}
+
+.figuma-hex-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  color: #1e1e1e;
+  font-family: inherit;
+  text-transform: uppercase;
+}
+
+.figuma-paint-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+.figuma-paint-pct {
+  font-size: 11px;
+  font-weight: 500;
+  color: #555555;
+  flex-shrink: 0;
+}
+
+.figuma-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  background: #f5f5f5;
+  padding: 3px;
+  border-radius: 8px;
+}
+
+.figuma-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  border: none;
+  outline: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #555555;
+  font-size: 10.5px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.figuma-seg-btn:hover:not(.is-active) {
+  color: #1e1e1e;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.figuma-seg-btn.is-active {
+  background: #ffffff;
+  color: #0d99ff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.figuma-muted-hint {
+  margin: 0;
+  font-size: 11px;
+  color: #9e9e9e;
+}
+

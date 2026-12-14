@@ -1,0 +1,12 @@
+.tl-theme__light,
+.tl-theme__dark {
+  --tl-color-background: var(--figuma-page-bg, #aaaaaa);
+}
+
+.tl-background {
+  background-color: var(--figuma-page-bg, #aaaaaa);
+}
+
+.figuma-custom-frame-base .tl-frame__body {
+  opacity: 0;
+}

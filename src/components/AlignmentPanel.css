@@ -1,0 +1,97 @@
+.figuma-align-anchor {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9998;
+  pointer-events: auto;
+  user-select: none;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+}
+
+.figuma-align-anchor *,
+.figuma-align-anchor *::before,
+.figuma-align-anchor *::after {
+  box-sizing: border-box;
+}
+
+.figuma-align-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow:
+    0 6px 24px rgba(0, 0, 0, 0.12),
+    0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.figuma-align-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.figuma-align-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #333333;
+  letter-spacing: 0.01em;
+}
+
+.figuma-align-context {
+  font-size: 10px;
+  font-weight: 500;
+  color: #757575;
+  background: rgba(0, 0, 0, 0.05);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.figuma-align-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+}
+
+.figuma-align-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(0, 0, 0, 0.08);
+  margin: 0 4px;
+}
+
+.figuma-align-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #2c2c2c;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+
+.figuma-align-btn:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.figuma-align-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.figuma-align-btn:disabled {
+  color: #b5b5b5;
+  cursor: not-allowed;
+}
+
