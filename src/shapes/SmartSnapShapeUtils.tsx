@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   ArrowShapeUtil,
   BookmarkShapeUtil,
@@ -5,6 +6,7 @@ import {
   EmbedShapeUtil,
   GeoShapeUtil,
   Group2d,
+  HTMLContainer,
   ImageShapeUtil,
   LineShapeUtil,
   NoteShapeUtil,
@@ -13,27 +15,51 @@ import {
   Vec,
   VideoShapeUtil,
   getIndexBetween,
+  renderHtmlFromRichText,
   sortByIndex,
   type BoundsSnapGeometry,
   type Editor,
   type JsonObject,
+  type SvgExportContext,
   type TLArrowShape,
   type TLDrawShape,
   type TLGeoShape,
   type TLHandle,
   type TLHandleDragInfo,
+  type TLImageShape,
   type TLLineShape,
   type TLShape,
   type TLShapePartial,
+  type TLTextShape,
 } from 'tldraw'
+import { ScrollableImageContent } from './ImageFillLayerView'
 import {
+  buildCssGradient,
   buildRoundedPolygonPath,
+  DEFAULT_GRADIENT,
+  getClampedCornerRadii,
   getFigumaMeta,
   getPolygonPointsList,
   getResolvedFigumaStyle,
   getStarPointsList,
+  getSvgLinearGradientCoords,
   hexToRgb,
+  updateShapeImageScrollOffset,
 } from '../utils/figumaStyle'
+
+let preferRichTextForeignObjectExport = false
+
+export function setPreferRichTextForeignObjectExport(enabled: boolean): void {
+  preferRichTextForeignObjectExport = enabled
+}
+import {
+  applyFigumaStyleToSvgDataUrl,
+  applyFigumaStyleToSvgMarkup,
+  getCachedSvgText,
+  getInlineSvgExportData,
+  isSvgImageSource,
+  loadSvgTextFromSrc,
+} from '../utils/svgImport'
 import {
   CustomArrowBody,
   CustomGeoBody,
@@ -80,9 +106,9 @@ function getCustomGeoIndicatorPath(shape: TLGeoShape): Path2D | undefined {
 
   switch (geo) {
     case 'rectangle': {
-      const r = Math.max(0, Math.min(style.cornerRadius, w / 2, h / 2))
+      const { tl, tr, br, bl } = getClampedCornerRadii(style, w, h)
       const path = new Path2D()
-      path.roundRect(0, 0, w, h, r)
+      path.roundRect(0, 0, w, h, [tl, tr, br, bl])
       return path
     }
     case 'ellipse': {
@@ -158,7 +184,14 @@ export class SmartGeoShapeUtil extends GeoShapeUtil {
 
   override component(shape: TLGeoShape) {
     if (CUSTOM_GEO_TYPES.has(shape.props.geo)) {
-      return <CustomGeoBody shape={shape} />
+      return (
+        <CustomGeoBody
+          shape={shape}
+          onImageScrollOffsetChange={(layerId, nextX, nextY) =>
+            updateShapeImageScrollOffset(this.editor, shape.id, nextX, nextY, layerId)
+          }
+        />
+      )
     }
     return <NativeGeoBody util={this} shape={shape} />
   }
@@ -169,11 +202,328 @@ export class SmartGeoShapeUtil extends GeoShapeUtil {
     }
     return super.getIndicatorPath(shape)
   }
+
+  override toSvg(shape: TLGeoShape, ctx: SvgExportContext) {
+    if (CUSTOM_GEO_TYPES.has(shape.props.geo)) {
+      return <CustomGeoBody shape={shape} asGroup />
+    }
+    return super.toSvg(shape, ctx)
+  }
 }
 
-export class SmartTextShapeUtil extends TextShapeUtil {
+const SmartTextBase = TextShapeUtil.configure({
+  getCustomDisplayValues(_editor, shape) {
+    const figuma = getFigumaMeta(shape)
+    if (!figuma) return {}
+    const style = getResolvedFigumaStyle(shape)
+    const topFill = style.fills.find((f) => f.visible)
+    let color = 'transparent'
+    if (topFill) {
+      if (topFill.type === 'solid') {
+        const { r, g, b } = hexToRgb(topFill.color)
+        color = `rgba(${r}, ${g}, ${b}, ${topFill.opacity / 100})`
+      } else if (topFill.type === 'gradient') {
+        color = topFill.gradient?.stops[0]?.color ?? '#000000'
+      }
+    }
+    return {
+      color,
+      fontFamily: style.fontFamily,
+      fontWeight: String(style.fontWeight),
+      lineHeight: style.lineHeight / 100,
+    }
+  },
+})
+
+export class SmartTextShapeUtil extends SmartTextBase {
   override getBoundsSnapGeometry(shape: Parameters<TextShapeUtil['getBoundsSnapGeometry']>[0]) {
     return getFullBoundsSnapGeometry(this.editor, shape)
+  }
+
+  override component(shape: TLTextShape) {
+    const base = super.component(shape)
+    const figuma = getFigumaMeta(shape)
+    if (!figuma) return base
+
+    const style = getResolvedFigumaStyle(shape)
+    const topFill = style.fills.find((f) => f.visible)
+    const isGradient = topFill?.type === 'gradient'
+
+    return (
+      <div
+        className="figuma-custom-text-wrap"
+        data-gradient-text={isGradient ? 'true' : undefined}
+        style={
+          {
+            width: '100%',
+            height: '100%',
+            '--figuma-font-family': style.fontFamily,
+            '--figuma-font-weight': String(style.fontWeight),
+            letterSpacing: style.letterSpacing !== 0 ? `${style.letterSpacing / 100}em` : undefined,
+            textTransform:
+              style.textCase === 'uppercase'
+                ? 'uppercase'
+                : style.textCase === 'lowercase'
+                  ? 'lowercase'
+                  : style.textCase === 'title'
+                    ? 'capitalize'
+                    : undefined,
+            ...(isGradient
+              ? {
+                  '--figuma-text-gradient': buildCssGradient(
+                    topFill.gradient ?? DEFAULT_GRADIENT
+                  ),
+                }
+              : {}),
+          } as React.CSSProperties
+        }
+      >
+        {base}
+      </div>
+    )
+  }
+
+  override toSvg(shape: TLTextShape, ctx: SvgExportContext) {
+    const style = getResolvedFigumaStyle(shape)
+    const shapeScale = shape.props.scale && shape.props.scale > 0 ? shape.props.scale : 1
+    const bounds = this.editor.getShapeGeometry(shape).bounds
+    const unscaledWidth = bounds.width / shapeScale
+    const unscaledHeight = bounds.height / shapeScale
+    const sizeBase: Record<string, number> = { s: 18, m: 24, l: 36, xl: 44 }
+    const basePx = sizeBase[shape.props.size] ?? 24
+
+    if (preferRichTextForeignObjectExport || ctx.pixelRatio !== null) {
+      const inkMargin = Math.ceil(basePx * 0.3)
+      const lineHeightMultiplier = style.lineHeight > 0 ? style.lineHeight / 100 : 1.4
+      const lineHeightPx = Math.round(basePx * lineHeightMultiplier)
+      const html = renderHtmlFromRichText(this.editor, shape.props.richText)
+      const textTransformCss =
+        style.textCase === 'uppercase'
+          ? 'uppercase'
+          : style.textCase === 'lowercase'
+            ? 'lowercase'
+            : style.textCase === 'title'
+              ? 'capitalize'
+              : undefined
+      const align = shape.props.textAlign
+      const cssTextAlign = align === 'middle' ? 'center' : align
+      const justifyContent =
+        cssTextAlign === 'center'
+          ? 'center'
+          : cssTextAlign === 'start'
+            ? 'flex-start'
+            : 'flex-end'
+      const topFill = style.fills.find((f) => f.visible)
+      const isGradient = topFill?.type === 'gradient'
+      const gradientCss = isGradient
+        ? buildCssGradient(topFill.gradient ?? DEFAULT_GRADIENT)
+        : undefined
+      const letterSpacingCss =
+        style.letterSpacing !== 0 ? `${style.letterSpacing / 100}em` : undefined
+
+      return (
+        <g style={style.blendMode !== 'normal' ? { mixBlendMode: style.blendMode } : undefined}>
+          <foreignObject
+            x={-inkMargin}
+            y={-inkMargin}
+            width={Math.max(1, Math.ceil(unscaledWidth) + inkMargin * 2)}
+            height={Math.max(1, Math.ceil(unscaledHeight) + inkMargin * 2)}
+            className="tl-export-embed-styles tl-rich-text tl-rich-text-svg"
+            data-figuma-text-gradient={gradientCss}
+          >
+            <div
+              className="figuma-custom-text-wrap"
+              style={
+                {
+                  display: 'flex',
+                  fontFamily: style.fontFamily,
+                  fontWeight: String(style.fontWeight),
+                  '--figuma-font-family': style.fontFamily,
+                  '--figuma-font-weight': String(style.fontWeight),
+                  width: '100%',
+                  height: '100%',
+                  justifyContent,
+                  alignItems: 'center',
+                  padding: `${inkMargin}px`,
+                  boxSizing: 'border-box',
+                  letterSpacing: letterSpacingCss,
+                  textTransform: textTransformCss,
+                } as React.CSSProperties
+              }
+            >
+              <div
+                style={
+                  {
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent,
+                    width: Math.ceil(unscaledWidth),
+                    minWidth: Math.ceil(unscaledWidth),
+                    height: Math.ceil(unscaledHeight),
+                    minHeight: `${lineHeightPx}px`,
+                    fontSize: `${basePx}px`,
+                    fontFamily: style.fontFamily,
+                    fontWeight: style.fontWeight,
+                    lineHeight: `${lineHeightPx}px`,
+                    '--tl-rich-text-heading-line-height': lineHeightMultiplier,
+                    textAlign: cssTextAlign,
+                    letterSpacing: letterSpacingCss,
+                    textTransform: textTransformCss,
+                  } as React.CSSProperties
+                }
+              >
+                <div
+                  data-figuma-gradient-target={isGradient ? 'true' : undefined}
+                  style={{
+                    color: isGradient ? 'transparent' : style.fillColor,
+                    opacity: isGradient
+                      ? (topFill?.opacity ?? 100) / 100
+                      : style.fillOpacity / 100,
+                    width: '100%',
+                    wordWrap: 'break-word',
+                    overflowWrap: 'break-word',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                  dangerouslySetInnerHTML={{ __html: html }}
+                />
+              </div>
+            </div>
+          </foreignObject>
+        </g>
+      )
+    }
+
+    const rawText = this.getText(shape) || ''
+    const transformedText = (() => {
+      switch (style.textCase) {
+        case 'uppercase':
+          return rawText.toUpperCase()
+        case 'lowercase':
+          return rawText.toLowerCase()
+        case 'title':
+          return rawText.replace(/\b\w/g, (c) => c.toUpperCase())
+        default:
+          return rawText
+      }
+    })()
+
+    // getSvgJsx wraps toSvg output in scale(shape.props.scale), and TextShapeUtil.component
+    // renders at basePx before CSS scale(shape.props.scale), so keep toSvg in unscaled space.
+    const fontSize = basePx
+    const lineHeightPx =
+      style.lineHeight > 0 ? fontSize * (style.lineHeight / 100) : fontSize * 1.4
+
+    const primaryFamily = (style.fontFamily || 'Inter, sans-serif')
+      .split(',')[0]
+      .replace(/['"]/g, '')
+      .trim()
+
+    // Word-wrap lines to match unscaledWidth when autoSize is off
+    const wrapLines = (): string[] => {
+      const paragraphs = transformedText.split('\n')
+      if (shape.props.autoSize || unscaledWidth <= 0 || typeof document === 'undefined') {
+        return paragraphs
+      }
+      const canvas = document.createElement('canvas')
+      const c2d = canvas.getContext('2d')
+      if (!c2d) return paragraphs
+      c2d.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`
+      if ('letterSpacing' in c2d) {
+        ;(c2d as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+          style.letterSpacing !== 0 ? `${(style.letterSpacing / 100) * fontSize}px` : '0px'
+      }
+      const maxW = Math.max(1, unscaledWidth)
+      const wrapped: string[] = []
+      for (const para of paragraphs) {
+        if (!para) {
+          wrapped.push('')
+          continue
+        }
+        const words = para.split(/(\s+)/)
+        let line = ''
+        for (const token of words) {
+          const test = line + token
+          if (line && token.trim() && c2d.measureText(test).width > maxW + 0.5) {
+            wrapped.push(line.trimEnd())
+            line = token.trimStart()
+          } else {
+            line = test
+          }
+        }
+        if (line) wrapped.push(line)
+      }
+      return wrapped.length > 0 ? wrapped : ['']
+    }
+
+    const lines = wrapLines()
+    const align = shape.props.textAlign
+    const textAnchor = align === 'middle' ? 'middle' : align === 'end' ? 'end' : 'start'
+    const anchorX =
+      align === 'middle' ? unscaledWidth / 2 : align === 'end' ? unscaledWidth : 0
+    const totalTextHeight = lines.length * lineHeightPx
+    const topOffset = Math.max(0, (unscaledHeight - totalTextHeight) / 2)
+    const firstLineY = topOffset + (lineHeightPx - fontSize) / 2 + fontSize * 0.85
+
+    const topFill = style.fills.find((f) => f.visible)
+    const isGradient = topFill?.type === 'gradient'
+    const safeId = shape.id.replace(/[^a-zA-Z0-9_-]/g, '')
+    const gradId = `text-grad-${safeId}`
+    const grad = topFill?.gradient ?? DEFAULT_GRADIENT
+    const sortedStops = [...grad.stops].sort((a, b) => a.position - b.position)
+
+    return (
+      <g style={style.blendMode !== 'normal' ? { mixBlendMode: style.blendMode } : undefined}>
+        {isGradient && (
+          <defs>
+            {grad.type === 'radial' ? (
+              <radialGradient id={gradId} cx="50%" cy="50%" r="50%">
+                {sortedStops.map((s) => (
+                  <stop
+                    key={s.id}
+                    offset={`${s.position}%`}
+                    stopColor={s.color}
+                    stopOpacity={s.opacity / 100}
+                  />
+                ))}
+              </radialGradient>
+            ) : (
+              <linearGradient id={gradId} {...getSvgLinearGradientCoords(grad.angle)}>
+                {sortedStops.map((s) => (
+                  <stop
+                    key={s.id}
+                    offset={`${s.position}%`}
+                    stopColor={s.color}
+                    stopOpacity={s.opacity / 100}
+                  />
+                ))}
+              </linearGradient>
+            )}
+          </defs>
+        )}
+        <text
+          x={anchorX}
+          y={firstLineY}
+          textAnchor={textAnchor}
+          fontFamily={primaryFamily || 'Inter'}
+          fontSize={fontSize}
+          fontWeight={style.fontWeight}
+          letterSpacing={style.letterSpacing !== 0 ? `${style.letterSpacing / 100}em` : undefined}
+          fill={isGradient ? `url(#${gradId})` : style.fillColor}
+          fillOpacity={isGradient ? (topFill?.opacity ?? 100) / 100 : style.fillOpacity / 100}
+        >
+          {lines.map((line, i) => (
+            <tspan
+              key={i}
+              x={anchorX}
+              dy={i === 0 ? 0 : lineHeightPx}
+              xmlSpace="preserve"
+            >
+              {line || ' '}
+            </tspan>
+          ))}
+        </text>
+      </g>
+    )
   }
 }
 
@@ -183,9 +533,180 @@ export class SmartNoteShapeUtil extends NoteShapeUtil {
   }
 }
 
+function StyledSvgImageView({
+  src,
+  w,
+  h,
+  style,
+}: {
+  src: string
+  w: number
+  h: number
+  style: ReturnType<typeof getResolvedFigumaStyle>
+}) {
+  const [rawSvg, setRawSvg] = useState<string | null>(() => getCachedSvgText(src))
+
+  useEffect(() => {
+    const cached = getCachedSvgText(src)
+    if (cached) {
+      setRawSvg(cached)
+      return
+    }
+    let cancelled = false
+    loadSvgTextFromSrc(src).then((text) => {
+      if (!cancelled && text) setRawSvg(text)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
+  const styledMarkup = rawSvg ? applyFigumaStyleToSvgMarkup(rawSvg, style, true) : null
+
+  return (
+    <HTMLContainer
+      style={{
+        width: w,
+        height: h,
+        overflow: 'visible',
+        pointerEvents: 'all',
+      }}
+    >
+      {styledMarkup ? (
+        <div
+          style={{ width: w, height: h, overflow: 'visible', pointerEvents: 'none' }}
+          dangerouslySetInnerHTML={{ __html: styledMarkup }}
+        />
+      ) : (
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          style={{ width: w, height: h, display: 'block', pointerEvents: 'none', userSelect: 'none' }}
+        />
+      )}
+    </HTMLContainer>
+  )
+}
+
 export class SmartImageShapeUtil extends ImageShapeUtil {
   override getBoundsSnapGeometry(shape: Parameters<ImageShapeUtil['getBoundsSnapGeometry']>[0]) {
     return getFullBoundsSnapGeometry(this.editor, shape)
+  }
+
+  private getSvgAssetInfo(shape: TLImageShape): { src: string } | null {
+    if (!shape.props.assetId) return null
+    const asset = this.editor.getAsset(shape.props.assetId)
+    const src = asset && 'src' in asset.props ? asset.props.src : null
+    const mimeType = asset && 'mimeType' in asset.props ? asset.props.mimeType : null
+    const name = asset && 'name' in asset.props ? asset.props.name : null
+    if (typeof src !== 'string' || !src || !isSvgImageSource(src, mimeType, name)) return null
+    return { src }
+  }
+
+  override component(shape: TLImageShape) {
+    const style = getResolvedFigumaStyle(shape)
+    const svgInfo = this.getSvgAssetInfo(shape)
+    const hasFigumaPaint = style.strokeVisible || style.fills.some((f) => f.visible)
+
+    if (style.fillImageFit === 'scroll' && shape.props.assetId) {
+      const asset = this.editor.getAsset(shape.props.assetId)
+      const rawSrc = asset && 'src' in asset.props ? asset.props.src : null
+      const cachedSvg = svgInfo && hasFigumaPaint ? getCachedSvgText(svgInfo.src) : null
+      const src = cachedSvg ? applyFigumaStyleToSvgDataUrl(cachedSvg, style) : rawSrc
+      if (typeof src === 'string' && src) {
+        return (
+          <ScrollableImageContent
+            src={src}
+            w={shape.props.w}
+            h={shape.props.h}
+            offsetX={style.fillImageOffsetX}
+            offsetY={style.fillImageOffsetY}
+            scale={style.fillImageScale}
+            onScrollOffsetChange={(nextX, nextY) =>
+              updateShapeImageScrollOffset(this.editor, shape.id, nextX, nextY)
+            }
+          />
+        )
+      }
+    }
+    if (svgInfo && hasFigumaPaint) {
+      return (
+        <StyledSvgImageView
+          src={svgInfo.src}
+          w={shape.props.w}
+          h={shape.props.h}
+          style={style}
+        />
+      )
+    }
+    return super.component(shape)
+  }
+
+  override async toSvg(shape: TLImageShape, ctx: SvgExportContext) {
+    const style = getResolvedFigumaStyle(shape)
+    const svgInfo = this.getSvgAssetInfo(shape)
+    const hasFigumaPaint = style.strokeVisible || style.fills.some((f) => f.visible)
+    const rawSvg = svgInfo ? await loadSvgTextFromSrc(svgInfo.src) : null
+    if (style.fillImageFit === 'scroll' && shape.props.assetId) {
+      const styledSvgSrc = rawSvg && hasFigumaPaint ? applyFigumaStyleToSvgDataUrl(rawSvg, style) : null
+      const asset = this.editor.getAsset(shape.props.assetId)
+      const src = styledSvgSrc ?? (asset && 'src' in asset.props ? asset.props.src : null)
+      if (typeof src === 'string' && src) {
+        const safeId = shape.id.replace(/[^a-zA-Z0-9_-]/g, '')
+        const clipId = `img-scroll-clip-${safeId}`
+        const { w, h } = shape.props
+        return (
+          <g>
+            <defs>
+              <clipPath id={clipId}>
+                <rect x={0} y={0} width={w} height={h} />
+              </clipPath>
+            </defs>
+            <image
+              href={src}
+              x={0}
+              y={0}
+              width={w}
+              height={h}
+              preserveAspectRatio="xMidYMid slice"
+              clipPath={`url(#${clipId})`}
+              data-figuma-fit="scroll"
+              data-figuma-offset-x={String(style.fillImageOffsetX)}
+              data-figuma-offset-y={String(style.fillImageOffsetY)}
+              data-figuma-scale={String(style.fillImageScale)}
+              data-figuma-w={String(w)}
+              data-figuma-h={String(h)}
+            />
+          </g>
+        )
+      }
+    }
+    if (rawSvg) {
+      const safeId = shape.id.replace(/[^a-zA-Z0-9_-]/g, '')
+      const inlineSvg = getInlineSvgExportData(
+        rawSvg,
+        style,
+        `svg-${safeId}`,
+        shape.props.w,
+        shape.props.h
+      )
+      if (inlineSvg) {
+        return (
+          <svg
+            x={0}
+            y={0}
+            width={shape.props.w}
+            height={shape.props.h}
+            viewBox={inlineSvg.viewBox}
+            preserveAspectRatio="none"
+            overflow="visible"
+            dangerouslySetInnerHTML={{ __html: inlineSvg.innerMarkup }}
+          />
+        )
+      }
+    }
+    return super.toSvg(shape, ctx)
   }
 }
 

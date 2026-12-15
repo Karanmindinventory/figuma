@@ -58,6 +58,19 @@ const SHAPE_OPTIONS: ShapeOption[] = [
   { id: 'arrow-right', label: 'Block Arrow', kind: 'geo', geo: 'arrow-right' },
 ]
 
+const FRAME_PRESETS: {
+  id: string
+  label: string
+  width: number
+  height: number
+}[] = [
+  { id: 'mobile-se', label: 'iPhone SE (Mobile)', width: 320, height: 568 },
+  { id: 'tablet-portrait', label: 'iPad (Tablet Portrait)', width: 768, height: 1024 },
+  { id: 'tablet-landscape', label: 'Tablet Landscape / Laptop', width: 1024, height: 768 },
+  { id: 'desktop-macbook', label: 'MacBook Pro (Desktop)', width: 1440, height: 900 },
+  { id: 'desktop-fhd', label: 'Full HD Monitor', width: 1920, height: 1080 },
+]
+
 function ToolTooltip({ label, shortcut }: { label: string; shortcut?: string }) {
   return (
     <span className="figuma-tooltip" role="tooltip">
@@ -73,7 +86,7 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
 
   const [lastPointer, setLastPointer] = useState<PointerToolId>('select')
   const [lastShapeId, setLastShapeId] = useState<string>('rectangle')
-  const [openMenu, setOpenMenu] = useState<'pointer' | 'shape' | null>(null)
+  const [openMenu, setOpenMenu] = useState<'pointer' | 'frame' | 'shape' | null>(null)
   const [draggingShape, setDraggingShape] = useState<{
     option: ShapeOption
     x: number
@@ -163,6 +176,29 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
       editor.setCurrentTool('geo')
     } else {
       editor.setCurrentTool(option.toolId)
+    }
+    setOpenMenu(null)
+  }
+
+  const createPresetFrame = (preset: (typeof FRAME_PRESETS)[number]) => {
+    const vp = editor.getViewportPageBounds()
+    const id = createShapeId()
+    editor.markHistoryStoppingPoint('create-frame-preset')
+    editor.createShape({
+      id,
+      type: 'frame',
+      x: Math.round(vp.center.x - preset.width / 2),
+      y: Math.round(vp.center.y - preset.height / 2),
+      props: {
+        w: preset.width,
+        h: preset.height,
+        name: preset.label,
+      },
+    })
+    editor.select(id)
+    editor.setCurrentTool('select')
+    if (preset.width > vp.width * 0.9 || preset.height > vp.height * 0.9) {
+      editor.zoomToSelection({ animation: { duration: 220 } })
     }
     setOpenMenu(null)
   }
@@ -347,20 +383,74 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
             )}
           </div>
 
-          <div className="figuma-btn-wrap">
+          <div className="figuma-tool-group">
+            <div className="figuma-btn-wrap">
+              <button
+                type="button"
+                className={`figuma-tool-btn ${currentToolId === 'frame' ? 'is-active' : ''}`}
+                onClick={() => {
+                  editor.setCurrentTool('frame')
+                  setOpenMenu(null)
+                }}
+                aria-label="Frame"
+                aria-pressed={currentToolId === 'frame'}
+              >
+                <FrameIcon />
+              </button>
+              <ToolTooltip label="Frame" shortcut="F" />
+            </div>
+
             <button
               type="button"
-              className={`figuma-tool-btn ${currentToolId === 'frame' ? 'is-active' : ''}`}
-              onClick={() => {
-                editor.setCurrentTool('frame')
-                setOpenMenu(null)
-              }}
-              aria-label="Frame"
-              aria-pressed={currentToolId === 'frame'}
+              className={`figuma-chevron-btn ${openMenu === 'frame' ? 'is-open' : ''}`}
+              onClick={() => setOpenMenu((m) => (m === 'frame' ? null : 'frame'))}
+              aria-label="Choose a frame preset"
+              aria-expanded={openMenu === 'frame'}
             >
-              <FrameIcon />
+              <ChevronDownIcon />
             </button>
-            <ToolTooltip label="Frame" shortcut="F" />
+
+            {openMenu === 'frame' && (
+              <div className="figuma-popover" role="menu" aria-label="Frame presets">
+                <div className="figuma-popover-hint">Choose a viewport or draw custom</div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`figuma-menu-item ${currentToolId === 'frame' ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    editor.setCurrentTool('frame')
+                    setOpenMenu(null)
+                  }}
+                >
+                  <span className="figuma-menu-check">
+                    {currentToolId === 'frame' ? <CheckIcon /> : null}
+                  </span>
+                  <span className="figuma-menu-icon">
+                    <FrameIcon />
+                  </span>
+                  <span className="figuma-menu-label">Custom Frame</span>
+                  <span className="figuma-menu-shortcut">F</span>
+                </button>
+                {FRAME_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="menuitem"
+                    className="figuma-menu-item"
+                    onClick={() => createPresetFrame(preset)}
+                  >
+                    <span className="figuma-menu-check" />
+                    <span className="figuma-menu-icon">
+                      <FrameIcon />
+                    </span>
+                    <span className="figuma-menu-label">{preset.label}</span>
+                    <span className="figuma-menu-shortcut">
+                      {preset.width} × {preset.height}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="figuma-tool-group">

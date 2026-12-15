@@ -250,6 +250,7 @@
   color: rgba(255, 255, 255, 0.55);
   font-weight: 500;
   margin-left: 12px;
+  white-space: nowrap;
 }
 
 .figuma-menu-item:hover .figuma-menu-shortcut {

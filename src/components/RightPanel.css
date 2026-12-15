@@ -329,6 +329,37 @@
   flex-shrink: 0;
 }
 
+.figuma-corners-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.figuma-stroke-split-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.figuma-stroke-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.figuma-stroke-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.figuma-stroke-inline-row .figuma-segmented {
+  flex: 1;
+  min-width: 0;
+}
+
 .figuma-range-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -517,3 +548,152 @@
   color: #9e9e9e;
 }
 
+
+.figuma-typo-select {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #f5f5f5;
+  color: #1e1e1e;
+  font-size: 11.5px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+}
+
+.figuma-typo-select:hover,
+.figuma-typo-select:focus {
+  border-color: #d4d4d8;
+}
+
+.figuma-typo-align-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: #f3f3f3;
+}
+
+.figuma-typo-align-btn {
+  height: 24px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #555555;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.figuma-typo-align-btn.is-active {
+  background: #ffffff;
+  color: #1e1e1e;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.figuma-typo-case-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: #f3f3f3;
+}
+
+.figuma-export-target-badge {
+  font-size: 10px;
+  font-weight: 500;
+  color: #757575;
+  background: #f5f5f5;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.figuma-export-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.figuma-export-select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+  background: #f7f7f7;
+  color: #1e1e1e;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.figuma-export-select:hover:not(:disabled) {
+  border-color: #d0d0d0;
+  background: #f2f2f2;
+}
+
+.figuma-export-select:focus {
+  border-color: #0d99ff;
+  background: #ffffff;
+}
+
+.figuma-export-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.figuma-export-bg-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  color: #555555;
+  cursor: pointer;
+}
+
+.figuma-export-bg-toggle input {
+  margin: 0;
+  accent-color: #0d99ff;
+}
+
+.figuma-export-btn {
+  width: 100%;
+  height: 30px;
+  border: 1px solid #d9d9d9;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #1e1e1e;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.figuma-export-btn:hover:not(:disabled) {
+  background: #f5f5f5;
+  border-color: #c4c4c4;
+}
+
+.figuma-export-btn:active:not(:disabled) {
+  background: #ebebeb;
+}
+
+.figuma-export-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.figuma-export-status {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #6b7280;
+  line-height: 1.35;
+  word-break: break-word;
+}

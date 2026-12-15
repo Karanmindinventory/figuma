@@ -1,6 +1,9 @@
 import { type Editor, type JsonObject, type TLShape, type TLShapePartial } from 'tldraw'
 
 export type FigumaStrokeStyle = 'solid' | 'dashed' | 'dotted'
+export type FigumaStrokePosition = 'inside' | 'center' | 'outside'
+export type FigumaStrokeJoin = 'miter' | 'bevel' | 'round'
+export type FigumaStrokeCap = 'butt' | 'square' | 'round'
 
 export type FigumaBlendMode =
   | 'normal'
@@ -16,19 +19,106 @@ export type FigumaBlendMode =
   | 'difference'
   | 'exclusion'
 
+export type FigumaFillType = 'solid' | 'gradient' | 'image'
+export type FigumaImageFit = 'cover' | 'contain' | 'tile' | 'scroll'
+export type FigumaGradientType = 'linear' | 'radial'
+
+export interface FigumaGradientStop {
+  id: string
+  position: number
+  color: string
+  opacity: number
+}
+
+export interface FigumaGradient {
+  type: FigumaGradientType
+  angle: number
+  stops: FigumaGradientStop[]
+}
+
+export const DEFAULT_GRADIENT: FigumaGradient = {
+  type: 'linear',
+  angle: 180,
+  stops: [
+    { id: 'stop-0', position: 0, color: '#FFFFFF', opacity: 100 },
+    { id: 'stop-1', position: 100, color: '#999999', opacity: 100 },
+  ],
+}
+
+export interface FigumaImageAdjust {
+  exposure: number
+  contrast: number
+  saturation: number
+  temperature: number
+  tint: number
+}
+
+export const DEFAULT_IMAGE_ADJUST: FigumaImageAdjust = {
+  exposure: 0,
+  contrast: 0,
+  saturation: 0,
+  temperature: 0,
+  tint: 0,
+}
+
+export interface FigumaFillLayer {
+  id: string
+  type: FigumaFillType
+  color: string
+  opacity: number
+  visible: boolean
+  gradient?: FigumaGradient
+  imageSrc?: string
+  imageFit?: FigumaImageFit
+  imageAdjust?: FigumaImageAdjust
+  imageOffsetX?: number
+  imageOffsetY?: number
+  imageScale?: number
+}
+
+export type FigumaTextCase = 'none' | 'uppercase' | 'lowercase' | 'title' | 'camel'
+
 export interface FigumaStyleMeta {
+  fills?: FigumaFillLayer[]
+  fillType?: FigumaFillType
   fillColor?: string
   fillOpacity?: number
   fillVisible?: boolean
+  fillGradient?: FigumaGradient
+  fillImageSrc?: string
+  fillImageFit?: FigumaImageFit
+  fillImageAdjust?: FigumaImageAdjust
+  fillImageOffsetX?: number
+  fillImageOffsetY?: number
+  fillImageScale?: number
   strokeColor?: string
   strokeOpacity?: number
   strokeWidth?: number
   strokeStyle?: FigumaStrokeStyle
+  strokePosition?: FigumaStrokePosition
+  strokeJoin?: FigumaStrokeJoin
+  strokeCap?: FigumaStrokeCap
+  strokeDashLength?: number
+  strokeDashGap?: number
   strokeVisible?: boolean
+  strokeType?: 'solid' | 'gradient'
+  strokeGradient?: FigumaGradient
   cornerRadius?: number
+  cornerRadiusTopLeft?: number
+  cornerRadiusTopRight?: number
+  cornerRadiusBottomRight?: number
+  cornerRadiusBottomLeft?: number
   scaleX?: number
   scaleY?: number
   blendMode?: FigumaBlendMode
+  fontFamily?: string
+  fontWeight?: number
+  fontSize?: number
+  lineHeight?: number
+  letterSpacing?: number
+  textCase?: FigumaTextCase
+  rowGap?: number
+  colGap?: number
 }
 
 export const BLEND_MODE_OPTIONS: { value: FigumaBlendMode; label: string }[] = [
@@ -87,19 +177,184 @@ export function getResolvedFigumaStyle(shape: TLShape): Required<FigumaStyleMeta
   const flipX = Boolean(props.flipX)
   const flipY = Boolean(props.flipY)
 
+  const isText = shape.type === 'text'
+  const rawFont = typeof props.font === 'string' ? props.font : 'sans'
+  const defaultFontFamily =
+    rawFont === 'serif'
+      ? 'Georgia, serif'
+      : rawFont === 'mono'
+        ? 'JetBrains Mono, monospace'
+        : 'Inter, sans-serif'
+  const rawScale = typeof props.scale === 'number' ? props.scale : 1
+  const defaultFontSize = Math.round(24 * rawScale)
+
+  const legacyFillType = existing?.fillType ?? 'solid'
+  const legacyFillColor =
+    existing?.fillColor ??
+    (isFrame ? '#FFFFFF' : isText ? mappedStroke : hasNativeFill ? mappedStroke : '#D9D9D9')
+  const legacyFillOpacity = existing?.fillOpacity ?? 100
+  const legacyFillVisible = existing?.fillVisible ?? (isFrame || isText || hasNativeFill)
+  const legacyGradient = existing?.fillGradient ?? DEFAULT_GRADIENT
+  const legacyImageSrc = existing?.fillImageSrc ?? ''
+  const legacyImageFit = existing?.fillImageFit ?? 'cover'
+  const legacyImageAdjust = existing?.fillImageAdjust ?? DEFAULT_IMAGE_ADJUST
+  const legacyImageOffsetX = existing?.fillImageOffsetX ?? 50
+  const legacyImageOffsetY = existing?.fillImageOffsetY ?? 50
+  const legacyImageScale = existing?.fillImageScale ?? 100
+
+  const fills: FigumaFillLayer[] =
+    existing?.fills !== undefined
+      ? existing.fills
+      : legacyFillVisible
+        ? [
+          {
+            id: 'fill-0',
+            type: legacyFillType,
+            color: legacyFillColor,
+            opacity: legacyFillOpacity,
+            visible: true,
+            gradient: legacyGradient,
+            imageSrc: legacyImageSrc,
+            imageFit: legacyImageFit,
+            imageAdjust: legacyImageAdjust,
+            imageOffsetX: legacyImageOffsetX,
+            imageOffsetY: legacyImageOffsetY,
+            imageScale: legacyImageScale,
+          },
+        ]
+        : []
+
+  const primaryFill = fills.find((f) => f.visible) ?? fills[0]
+
   return {
-    fillColor: existing?.fillColor ?? (isFrame ? '#FFFFFF' : hasNativeFill ? mappedStroke : '#D9D9D9'),
-    fillOpacity: existing?.fillOpacity ?? 100,
-    fillVisible: existing?.fillVisible ?? (isFrame || hasNativeFill),
+    fills,
+    fillType: primaryFill?.type ?? legacyFillType,
+    fillColor: primaryFill?.color ?? legacyFillColor,
+    fillOpacity: primaryFill?.opacity ?? legacyFillOpacity,
+    fillVisible: fills.some((f) => f.visible),
+    fillGradient: primaryFill?.gradient ?? legacyGradient,
+    fillImageSrc: primaryFill?.imageSrc ?? legacyImageSrc,
+    fillImageFit: primaryFill?.imageFit ?? legacyImageFit,
+    fillImageAdjust: primaryFill?.imageAdjust ?? legacyImageAdjust,
+    fillImageOffsetX: primaryFill?.imageOffsetX ?? legacyImageOffsetX,
+    fillImageOffsetY: primaryFill?.imageOffsetY ?? legacyImageOffsetY,
+    fillImageScale: primaryFill?.imageScale ?? legacyImageScale,
     strokeColor: existing?.strokeColor ?? (isFrame ? '#D4D4D8' : mappedStroke),
     strokeOpacity: existing?.strokeOpacity ?? 100,
     strokeWidth: existing?.strokeWidth ?? (isFrame ? 1 : 2),
     strokeStyle: existing?.strokeStyle ?? defaultStrokeStyle,
-    strokeVisible: existing?.strokeVisible ?? !isFrame,
+    strokePosition: existing?.strokePosition ?? 'center',
+    strokeJoin: existing?.strokeJoin ?? 'miter',
+    strokeCap: existing?.strokeCap ?? 'butt',
+    strokeDashLength: existing?.strokeDashLength ?? 8,
+    strokeDashGap: existing?.strokeDashGap ?? 6,
+    strokeVisible: existing?.strokeVisible ?? (!isFrame && shape.type !== 'image'),
+    strokeType: existing?.strokeType ?? 'solid',
+    strokeGradient: existing?.strokeGradient ?? DEFAULT_GRADIENT,
     cornerRadius: existing?.cornerRadius ?? 0,
+    cornerRadiusTopLeft: existing?.cornerRadiusTopLeft ?? (existing?.cornerRadius ?? 0),
+    cornerRadiusTopRight: existing?.cornerRadiusTopRight ?? (existing?.cornerRadius ?? 0),
+    cornerRadiusBottomRight: existing?.cornerRadiusBottomRight ?? (existing?.cornerRadius ?? 0),
+    cornerRadiusBottomLeft: existing?.cornerRadiusBottomLeft ?? (existing?.cornerRadius ?? 0),
     scaleX: existing?.scaleX ?? (flipX ? -1 : 1),
     scaleY: existing?.scaleY ?? (flipY ? -1 : 1),
     blendMode: existing?.blendMode ?? 'normal',
+    fontFamily: existing?.fontFamily ?? defaultFontFamily,
+    fontWeight: existing?.fontWeight ?? 400,
+    fontSize: existing?.fontSize ?? defaultFontSize,
+    lineHeight: existing?.lineHeight ?? 140,
+    letterSpacing: existing?.letterSpacing ?? 0,
+    textCase: existing?.textCase ?? 'none',
+    rowGap: existing?.rowGap ?? 0,
+    colGap: existing?.colGap ?? 0,
+  }
+}
+
+export function applyTextCase(text: string, textCase: FigumaTextCase): string {
+  switch (textCase) {
+    case 'uppercase':
+      return text.toUpperCase()
+    case 'lowercase':
+      return text.toLowerCase()
+    case 'title':
+      return text.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+    case 'camel':
+      return text
+        .split('\n')
+        .map((line) => {
+          let wordIdx = 0
+          return line.replace(/\S+/g, (word) => {
+            const transformed =
+              wordIdx === 0
+                ? word.toLowerCase()
+                : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+            wordIdx += 1
+            return transformed
+          })
+        })
+        .join('\n')
+    default:
+      return text
+  }
+}
+
+export function transformRichTextCase(richText: unknown, textCase: FigumaTextCase): unknown {
+  if (!richText || typeof richText !== 'object') return richText
+  if (Array.isArray(richText)) {
+    return richText.map((item) => transformRichTextCase(item, textCase))
+  }
+  const node = richText as Record<string, unknown>
+  const next: Record<string, unknown> = { ...node }
+  if (node.type === 'text' && typeof node.text === 'string') {
+    next.text = applyTextCase(node.text, textCase)
+  }
+  if (Array.isArray(node.content)) {
+    next.content = node.content.map((child) => transformRichTextCase(child, textCase))
+  }
+  return next
+}
+
+export function getImageFilterCss(adjust: FigumaImageAdjust): string {
+  const brightness = Math.max(0.1, 1 + adjust.exposure / 100)
+  const contrast = Math.max(0.1, 1 + adjust.contrast / 100)
+  const saturate = Math.max(0, 1 + adjust.saturation / 100)
+  const sepia = adjust.temperature > 0 ? (adjust.temperature / 100) * 0.6 : 0
+  const hueRotate = adjust.tint * 1.8 + (adjust.temperature < 0 ? adjust.temperature * 0.45 : 0)
+  return `brightness(${brightness.toFixed(2)}) contrast(${contrast.toFixed(2)}) saturate(${saturate.toFixed(2)}) sepia(${sepia.toFixed(2)}) hue-rotate(${hueRotate.toFixed(1)}deg)`
+}
+
+export function buildCssGradient(gradient: FigumaGradient, barOnly = false): string {
+  const sorted = [...gradient.stops].sort((a, b) => a.position - b.position)
+  const stopsCss = sorted
+    .map((s) => {
+      const rgb = hexToRgb(s.color)
+      const alpha = Math.max(0, Math.min(1, s.opacity / 100))
+      return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha}) ${s.position}%`
+    })
+    .join(', ')
+  if (barOnly) {
+    return `linear-gradient(90deg, ${stopsCss})`
+  }
+  if (gradient.type === 'radial') {
+    return `radial-gradient(circle, ${stopsCss})`
+  }
+  return `linear-gradient(${gradient.angle}deg, ${stopsCss})`
+}
+
+export function getSvgLinearGradientCoords(angleDeg: number): {
+  x1: string
+  y1: string
+  x2: string
+  y2: string
+} {
+  const rad = ((angleDeg - 90) * Math.PI) / 180
+  const dx = Math.cos(rad) * 0.5
+  const dy = Math.sin(rad) * 0.5
+  return {
+    x1: `${((0.5 - dx) * 100).toFixed(2)}%`,
+    y1: `${((0.5 - dy) * 100).toFixed(2)}%`,
+    x2: `${((0.5 + dx) * 100).toFixed(2)}%`,
+    y2: `${((0.5 + dy) * 100).toFixed(2)}%`,
   }
 }
 
@@ -135,14 +390,19 @@ export function updateShapesFigumaMeta(
 
 export function getStrokeDashArray(
   style: FigumaStrokeStyle,
-  strokeWidth: number
+  strokeWidth: number,
+  dashLength?: number,
+  dashGap?: number
 ): string | undefined {
   const w = Math.max(1, strokeWidth)
   if (style === 'dashed') {
-    return `${Math.max(4, w * 3)} ${Math.max(3, w * 2)}`
+    const d = dashLength && dashLength > 0 ? dashLength : Math.max(4, w * 3)
+    const g = dashGap && dashGap > 0 ? dashGap : Math.max(3, w * 2)
+    return `${d} ${g}`
   }
   if (style === 'dotted') {
-    return `0 ${Math.max(3.5, w * 2.2)}`
+    const g = dashGap && dashGap > 0 ? dashGap : Math.max(3.5, w * 2.2)
+    return `0 ${g}`
   }
   return undefined
 }
@@ -224,7 +484,7 @@ export function hsvToRgb(
   else if (hn < 3) [r, g, b] = [0, c, x]
   else if (hn < 4) [r, g, b] = [0, x, c]
   else if (hn < 5) [r, g, b] = [x, 0, c]
-  else [r, g, b] = [c, 0, x]
+  else[r, g, b] = [c, 0, x]
   return {
     r: Math.round((r + m) * 255),
     g: Math.round((g + m) * 255),
@@ -321,4 +581,105 @@ export function buildRoundedPolygonPath(
 
 export function degToRad(deg: number): number {
   return (deg * Math.PI) / 180
+}
+
+export interface ClampedCornerRadii {
+  tl: number
+  tr: number
+  br: number
+  bl: number
+  isUniform: boolean
+}
+
+export function getClampedCornerRadii(
+  style: Pick<
+    FigumaStyleMeta,
+    | 'cornerRadius'
+    | 'cornerRadiusTopLeft'
+    | 'cornerRadiusTopRight'
+    | 'cornerRadiusBottomRight'
+    | 'cornerRadiusBottomLeft'
+  >,
+  w: number,
+  h: number
+): ClampedCornerRadii {
+  const base = Math.max(0, style.cornerRadius ?? 0)
+  let tl = Math.max(0, style.cornerRadiusTopLeft ?? base)
+  let tr = Math.max(0, style.cornerRadiusTopRight ?? base)
+  let br = Math.max(0, style.cornerRadiusBottomRight ?? base)
+  let bl = Math.max(0, style.cornerRadiusBottomLeft ?? base)
+
+  const f = Math.min(
+    1,
+    tl + tr > 0 ? w / (tl + tr) : 1,
+    bl + br > 0 ? w / (bl + br) : 1,
+    tl + bl > 0 ? h / (tl + bl) : 1,
+    tr + br > 0 ? h / (tr + br) : 1
+  )
+  tl *= f
+  tr *= f
+  br *= f
+  bl *= f
+
+  const isUniform = tl === tr && tr === br && br === bl
+  return { tl, tr, br, bl, isUniform }
+}
+
+export function buildRoundedRectPath(
+  w: number,
+  h: number,
+  tl: number,
+  tr: number,
+  br: number,
+  bl: number
+): string {
+  return [
+    `M ${tl} 0`,
+    `L ${w - tr} 0`,
+    tr > 0 ? `A ${tr} ${tr} 0 0 1 ${w} ${tr}` : `L ${w} 0`,
+    `L ${w} ${h - br}`,
+    br > 0 ? `A ${br} ${br} 0 0 1 ${w - br} ${h}` : `L ${w} ${h}`,
+    `L ${bl} ${h}`,
+    bl > 0 ? `A ${bl} ${bl} 0 0 1 0 ${h - bl}` : `L 0 ${h}`,
+    `L 0 ${tl}`,
+    tl > 0 ? `A ${tl} ${tl} 0 0 1 ${tl} 0` : `L 0 0`,
+    'Z',
+  ].join(' ')
+}
+
+/**
+ * Persist a scrollable image's scroll offset (0..100%) back into shape.meta.figuma
+ * so exports and re-renders reflect interactive mouse/trackpad scrolling.
+ */
+export function updateShapeImageScrollOffset(
+  editor: Editor,
+  shapeId: TLShape['id'],
+  offsetX: number,
+  offsetY: number,
+  layerId?: string
+): void {
+  const shape = editor.getShape(shapeId)
+  if (!shape) return
+  const meta = (shape.meta ?? {}) as Record<string, unknown>
+  const existing = (meta.figuma ?? {}) as FigumaStyleMeta
+  const style = getResolvedFigumaStyle(shape)
+  const nextFills = style.fills.map((f, idx) => {
+    const matches = layerId ? f.id === layerId : idx === 0
+    if (!matches) return f
+    return { ...f, imageOffsetX: offsetX, imageOffsetY: offsetY }
+  })
+  const nextFiguma: FigumaStyleMeta = {
+    ...existing,
+    fills: nextFills,
+    fillImageOffsetX: offsetX,
+    fillImageOffsetY: offsetY,
+  }
+  editor.updateShape({
+    id: shape.id,
+    type: shape.type,
+    meta: {
+      ...meta,
+      figuma: nextFiguma as unknown as JsonObject,
+    },
+  } as TLShapePartial)
 }
