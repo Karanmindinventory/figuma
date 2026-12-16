@@ -6,6 +6,7 @@ import {
   DefaultShapeWrapper,
   Tldraw,
   useEditor,
+  useValue,
   type TLAssetId,
   type VecLike,
 } from 'tldraw'
@@ -420,6 +421,21 @@ function GifLoadingScreen({ fading = false }: { fading?: boolean }) {
   )
 }
 
+function PageTitleSync() {
+  const editor = useEditor()
+  const pageName = useValue(
+    'current-page-name',
+    () => editor.getCurrentPage()?.name?.trim() || 'karMa',
+    [editor]
+  )
+
+  useEffect(() => {
+    document.title = pageName + " | KarMa"
+  }, [pageName])
+
+  return null
+}
+
 function App() {
   const [loaderPhase, setLoaderPhase] = useState<'visible' | 'fading' | 'hidden'>('visible')
 
@@ -458,6 +474,7 @@ function App() {
         }}
       >
         <ClipboardAndContextHandler />
+        <PageTitleSync />
         <LayersPanel />
         <RightPanel />
         <BottomToolbar />
