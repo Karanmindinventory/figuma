@@ -194,7 +194,6 @@ function ClipboardAndContextHandler() {
           })
         }
       } catch {
-        // Clipboard permission denied or empty
       }
     },
     [editor, insertImageShape]
@@ -229,7 +228,6 @@ function ClipboardAndContextHandler() {
         e.clipboardData.setData('text/plain', marker)
       }
 
-      // Async-write clean SVG to system clipboard so pasting into Figma creates native Figma layers
       void exportSelectionToSvgString(editor, selectedIds).then((svg) => {
         if (!svg) return
         lastWrittenSvg = svg
@@ -255,7 +253,6 @@ function ClipboardAndContextHandler() {
       const htmlText = e.clipboardData?.getData('text/html') ?? ''
       const plainText = e.clipboardData?.getData('text/plain') ?? ''
 
-      // 1. Zero-lag internal cross-page paste when clipboard holds our own copy
       const internal = getInternalClipboard()
       const isOurOwnCopy =
         (lastWrittenMarker && plainText === lastWrittenMarker) ||
@@ -269,7 +266,6 @@ function ClipboardAndContextHandler() {
         return
       }
 
-      // 2. External Figma binary (`fig-kiwi`) paste
       if (htmlText && hasFigmaClipboardData(htmlText)) {
         if (importFigmaClipboardHtml(editor, htmlText)) {
           e.preventDefault()
@@ -278,7 +274,6 @@ function ClipboardAndContextHandler() {
         }
       }
 
-      // 3. Clipboard image files (PNG / JPEG / SVG)
       const items = e.clipboardData?.items
       if (items) {
         for (const item of Array.from(items)) {
@@ -316,13 +311,10 @@ function ClipboardAndContextHandler() {
               historyLabel: 'paste-image',
             })
           } catch {
-            // Ignore invalid clipboard image data
           }
           return
         }
       }
-
-      // 4. SVG markup in plain text / HTML
       const svgText = extractSvgFromText(plainText) ?? extractSvgFromText(htmlText)
       if (svgText) {
         e.preventDefault()
@@ -338,12 +330,10 @@ function ClipboardAndContextHandler() {
             historyLabel: 'paste-svg',
           })
         } catch {
-          // Ignore invalid SVG markup
         }
         return
       }
 
-      // 5. Fallback to internal clipboard if system clipboard had nothing else
       if (internal) {
         e.preventDefault()
         e.stopImmediatePropagation()
