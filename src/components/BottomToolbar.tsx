@@ -5,12 +5,14 @@ import {
   ChevronDownIcon,
   EraserIcon,
   FrameIcon,
+  ImageIcon,
   PencilIcon,
   PointerIcon,
   ShapeIcon,
   TextIcon,
   type PointerToolId,
 } from '../svg/element'
+import { insertImageFileOnEditor } from '../utils/imageClipboard'
 import './BottomToolbar.css'
 
 type ShapeOption =
@@ -94,6 +96,7 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
   } | null>(null)
 
   const toolbarRef = useRef<HTMLDivElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (currentToolId === 'select' || currentToolId === 'hand') {
@@ -162,6 +165,33 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   })
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : []
+    e.target.value = ''
+    if (files.length === 0) return
+
+    const baseCenter = editor.getViewportPageBounds().center
+    const createdIds = []
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]
+      try {
+        const shapeId = await insertImageFileOnEditor(editor, file, {
+          point: {
+            x: baseCenter.x + i * 24,
+            y: baseCenter.y + i * 24,
+          },
+        })
+        if (shapeId) createdIds.push(shapeId)
+      } catch {
+        // Ignore invalid/unreadable files and continue with remaining selections
+      }
+    }
+
+    if (createdIds.length > 1) {
+      editor.select(...createdIds)
+    }
+  }
 
   const selectPointer = (id: PointerToolId) => {
     setLastPointer(id)
@@ -507,6 +537,22 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
                     </button>
                   )
                 })}
+                <div className="figuma-menu-divider" role="separator" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="figuma-menu-item"
+                  onClick={() => {
+                    setOpenMenu(null)
+                    imageInputRef.current?.click()
+                  }}
+                >
+                  <span className="figuma-menu-check" />
+                  <span className="figuma-menu-icon">
+                    <ImageIcon />
+                  </span>
+                  <span className="figuma-menu-label">Upload Image / SVG</span>
+                </button>
               </div>
             )}
           </div>
@@ -562,6 +608,15 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
           </div>
         </div>
       </div>
+
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*,.svg"
+        multiple
+        style={{ display: 'none' }}
+        onChange={handleImageUpload}
+      />
 
       {draggingShape && (
         <div

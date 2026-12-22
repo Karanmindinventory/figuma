@@ -181,6 +181,12 @@
   margin-bottom: 2px;
 }
 
+.figuma-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
 @keyframes figuma-popover-in {
   from {
     opacity: 0;

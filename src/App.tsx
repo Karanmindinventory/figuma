@@ -1,7 +1,5 @@
 import { forwardRef, useCallback, useEffect, useState, type ComponentProps } from 'react'
 import {
-  AssetRecordType,
-  createShapeId,
   DefaultDashStyle,
   DefaultFontStyle,
   DefaultHorizontalAlignStyle,
@@ -9,7 +7,6 @@ import {
   Tldraw,
   useEditor,
   useValue,
-  type TLAssetId,
   type VecLike,
 } from 'tldraw'
 import 'tldraw/tldraw.css'
@@ -29,6 +26,7 @@ import { exportSelectionToSvgString } from './utils/exportShapes'
 import { hasFigmaClipboardData, importFigmaClipboardHtml } from './utils/figmaKiwi'
 import {
   getImageDimensions,
+  insertImageShapeOnEditor,
   readBlobAsDataUrl,
 } from './utils/imageClipboard'
 import { extractSvgFromText, prepareSvgAsset } from './utils/svgImport'
@@ -89,45 +87,7 @@ function ClipboardAndContextHandler() {
       historyLabel: string
       point?: VecLike
     }) => {
-      const maxDim = 640
-      const scale = Math.min(1, maxDim / Math.max(opts.w, opts.h))
-      const finalW = Math.max(8, Math.round(opts.w * scale))
-      const finalH = Math.max(8, Math.round(opts.h * scale))
-
-      const assetId: TLAssetId = AssetRecordType.createId()
-      const shapeId = createShapeId()
-      const center = opts.point ?? editor.getViewportPageBounds().center
-
-      editor.markHistoryStoppingPoint(opts.historyLabel)
-      editor.createAssets([
-        {
-          id: assetId,
-          type: 'image',
-          typeName: 'asset',
-          props: {
-            name: opts.name,
-            src: opts.src,
-            w: opts.w,
-            h: opts.h,
-            mimeType: opts.mimeType,
-            isAnimated: false,
-          },
-          meta: {},
-        },
-      ])
-      editor.createShape({
-        id: shapeId,
-        type: 'image',
-        x: Math.round(center.x - finalW / 2),
-        y: Math.round(center.y - finalH / 2),
-        props: {
-          assetId,
-          w: finalW,
-          h: finalH,
-        },
-      })
-      editor.select(shapeId)
-      editor.setCurrentTool('select')
+      insertImageShapeOnEditor(editor, opts)
     },
     [editor]
   )

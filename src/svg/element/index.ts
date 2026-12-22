@@ -15,6 +15,7 @@ export {
   ChevronDownIcon,
   EraserIcon,
   FrameIcon,
+  ImageIcon,
   PencilIcon,
   TextIcon,
 } from './ToolbarIcons'

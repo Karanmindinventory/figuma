@@ -1,3 +1,13 @@
+import {
+  AssetRecordType,
+  createShapeId,
+  type Editor,
+  type TLAssetId,
+  type TLShapeId,
+  type VecLike,
+} from 'tldraw'
+import { extractSvgFromText, prepareSvgAsset } from './svgImport'
+
 export function readBlobAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -109,5 +119,101 @@ export async function readImageFromClipboard(): Promise<string | null> {
   } catch {
     return null
   }
+}
+
+export function insertImageShapeOnEditor(
+  editor: Editor,
+  opts: {
+    src: string
+    w: number
+    h: number
+    mimeType: string
+    name: string
+    historyLabel: string
+    point?: VecLike
+  }
+): TLShapeId {
+  const maxDim = 640
+  const scale = Math.min(1, maxDim / Math.max(opts.w, opts.h))
+  const finalW = Math.max(8, Math.round(opts.w * scale))
+  const finalH = Math.max(8, Math.round(opts.h * scale))
+
+  const assetId: TLAssetId = AssetRecordType.createId()
+  const shapeId = createShapeId()
+  const center = opts.point ?? editor.getViewportPageBounds().center
+
+  editor.markHistoryStoppingPoint(opts.historyLabel)
+  editor.createAssets([
+    {
+      id: assetId,
+      type: 'image',
+      typeName: 'asset',
+      props: {
+        name: opts.name,
+        src: opts.src,
+        w: opts.w,
+        h: opts.h,
+        mimeType: opts.mimeType,
+        isAnimated: false,
+      },
+      meta: {},
+    },
+  ])
+  editor.createShape({
+    id: shapeId,
+    type: 'image',
+    x: Math.round(center.x - finalW / 2),
+    y: Math.round(center.y - finalH / 2),
+    props: {
+      assetId,
+      w: finalW,
+      h: finalH,
+    },
+  })
+  editor.select(shapeId)
+  editor.setCurrentTool('select')
+  return shapeId
+}
+
+export async function insertImageFileOnEditor(
+  editor: Editor,
+  file: File,
+  opts?: {
+    point?: VecLike
+    historyLabel?: string
+  }
+): Promise<TLShapeId | null> {
+  const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)
+  if (isSvg) {
+    const rawSvg = await file.text()
+    const svgText = extractSvgFromText(rawSvg)
+    if (!svgText) return null
+    const { dataUrl, w, h } = prepareSvgAsset(svgText)
+    return insertImageShapeOnEditor(editor, {
+      src: dataUrl,
+      w,
+      h,
+      mimeType: 'image/svg+xml',
+      name: file.name || 'Uploaded SVG',
+      historyLabel: opts?.historyLabel ?? 'upload-svg',
+      point: opts?.point,
+    })
+  }
+
+  if (!file.type.startsWith('image/')) {
+    return null
+  }
+
+  const src = await readBlobAsDataUrl(file)
+  const { w, h } = await getImageDimensions(src)
+  return insertImageShapeOnEditor(editor, {
+    src,
+    w,
+    h,
+    mimeType: file.type || getMimeTypeFromImagePath(file.name),
+    name: file.name || 'Uploaded Image',
+    historyLabel: opts?.historyLabel ?? 'upload-image',
+    point: opts?.point,
+  })
 }
 
