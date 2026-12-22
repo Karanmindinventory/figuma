@@ -349,7 +349,6 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
     ? pages.filter((p) => p.name.toLowerCase().includes(normalizedQuery))
     : pages
 
-  // Auto-expand ancestors when a nested shape is selected on the canvas
   useEffect(() => {
     if (selectedIds.length === 0) return
     const toExpand: TLShapeId[] = []
@@ -376,7 +375,6 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
     })
   }, [editor, selectedIds])
 
-  // Global Ctrl/Cmd+G (Group) and Ctrl/Cmd+Shift+G (Ungroup)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -519,9 +517,6 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
       const targetIdx = siblingsAsc.indexOf(targetShape.id)
       if (targetIdx === -1) return
 
-      // Visual order in LayersPanel is top-to-bottom = highest index to lowest index.
-      // "before" (above in panel) => higher index than targetShape
-      // "after" (below in panel) => lower index than targetShape
       const lowerSibling =
         position === 'before'
           ? targetShape

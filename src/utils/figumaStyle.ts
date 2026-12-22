@@ -647,10 +647,6 @@ export function buildRoundedRectPath(
   ].join(' ')
 }
 
-/**
- * Persist a scrollable image's scroll offset (0..100%) back into shape.meta.figuma
- * so exports and re-renders reflect interactive mouse/trackpad scrolling.
- */
 export function updateShapeImageScrollOffset(
   editor: Editor,
   shapeId: TLShape['id'],

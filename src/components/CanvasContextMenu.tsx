@@ -91,7 +91,6 @@ export function CanvasContextMenu({
   const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform)
   const mod = isMac ? '⌘' : 'Ctrl+'
 
-  // Clamp position to viewport
   const left = Math.min(menu.x, window.innerWidth - 230)
   const top = Math.min(menu.y, window.innerHeight - 320)
 
@@ -100,7 +99,7 @@ export function CanvasContextMenu({
     copySelectionToInternalClipboard(editor, selectedIds)
     void exportSelectionToSvgString(editor, selectedIds).then((svg) => {
       if (svg && navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(svg).catch(() => {})
+        void navigator.clipboard.writeText(svg).catch(() => { })
       }
     })
     onClose()
@@ -123,7 +122,7 @@ export function CanvasContextMenu({
     copySelectionToInternalClipboard(editor, selectedIds)
     void exportSelectionToSvgString(editor, selectedIds).then((svg) => {
       if (svg && navigator.clipboard?.writeText) {
-        void navigator.clipboard.writeText(svg).catch(() => {})
+        void navigator.clipboard.writeText(svg).catch(() => { })
       }
     })
     editor.markHistoryStoppingPoint('cut')

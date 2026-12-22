@@ -57,9 +57,6 @@ function utf8ToBase64(str: string): string {
   return btoa(binary)
 }
 
-/**
- * Extracts and validates an `<svg>...</svg>` fragment from pasted text or HTML.
- */
 export function extractSvgFromText(raw: string): string | null {
   if (!raw) return null
   const trimmed = raw.trim()
@@ -81,10 +78,6 @@ export function extractSvgFromText(raw: string): string | null {
   }
 }
 
-/**
- * Normalizes an SVG string (ensuring xmlns and explicit intrinsic dimensions)
- * and encodes it as a base64 `image/svg+xml` data URL.
- */
 export function prepareSvgAsset(svgText: string): {
   dataUrl: string
   w: number
@@ -361,7 +354,6 @@ export function getInlineSvgExportData(
     return null
   }
 
-  // Namespace internal IDs so multiple inlined SVGs in one export never collide
   const idMap = new Map<string, string>()
   svgEl.querySelectorAll('[id]').forEach((el) => {
     const oldId = el.getAttribute('id')

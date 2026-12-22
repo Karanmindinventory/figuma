@@ -787,126 +787,125 @@ export function ColorPickerPopover({
       ) : (
         <>
 
-      <div
-        ref={svAreaRef}
-        className="figuma-color-sv"
-        style={{ backgroundColor: hueColor }}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          handleSvPointer(e.clientX, e.clientY)
-        }}
-        onPointerMove={(e) => {
-          if (e.buttons !== 1) return
-          handleSvPointer(e.clientX, e.clientY)
-        }}
-      >
-        <div className="figuma-color-sv-white" />
-        <div className="figuma-color-sv-black" />
-        <div
-          className="figuma-color-sv-thumb"
-          style={{
-            left: `${hsv.s}%`,
-            top: `${100 - hsv.v}%`,
-            backgroundColor: color,
-          }}
-        />
-      </div>
-
-      <div className="figuma-color-sliders">
-        <div className="figuma-color-slider-row">
-          <input
-            type="range"
-            min={0}
-            max={359.9}
-            step={0.5}
-            value={hsv.h}
-            aria-label="Hue"
-            className="figuma-hue-slider"
-            onChange={(e) => {
-              const h = parseFloat(e.target.value)
-              updateFromHsv({ h, s: hsv.s, v: hsv.v })
+          <div
+            ref={svAreaRef}
+            className="figuma-color-sv"
+            style={{ backgroundColor: hueColor }}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              handleSvPointer(e.clientX, e.clientY)
             }}
-          />
-        </div>
-        <div className="figuma-color-slider-row">
-          <div className="figuma-alpha-track-bg">
+            onPointerMove={(e) => {
+              if (e.buttons !== 1) return
+              handleSvPointer(e.clientX, e.clientY)
+            }}
+          >
+            <div className="figuma-color-sv-white" />
+            <div className="figuma-color-sv-black" />
             <div
-              className="figuma-alpha-track-gradient"
+              className="figuma-color-sv-thumb"
               style={{
-                background: `linear-gradient(to right, transparent, ${color})`,
+                left: `${hsv.s}%`,
+                top: `${100 - hsv.v}%`,
+                backgroundColor: color,
               }}
             />
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={opacity}
-              aria-label="Color opacity"
-              className="figuma-alpha-slider"
-              onChange={(e) => onChange(color, parseInt(e.target.value, 10))}
-            />
           </div>
-        </div>
-      </div>
 
-      <div className="figuma-color-inputs">
-        <div className="figuma-color-hex-box">
-          <span className="figuma-color-hash">#</span>
-          <input
-            type="text"
-            value={hexDraft}
-            maxLength={6}
-            aria-label="Hex color"
-            className="figuma-color-hex-input"
-            onChange={(e) => {
-              const val = e.target.value.toUpperCase()
-              setHexDraft(val)
-              const norm = normalizeHex(val)
-              if (norm) {
-                setHsv(hexToHsv(norm))
-                onChange(norm, opacity)
-              }
-            }}
-            onBlur={() => setHexDraft(color.replace('#', '').toUpperCase())}
-          />
-        </div>
-        <div className="figuma-color-alpha-box">
-          <input
-            type="number"
-            min={0}
-            max={100}
-            value={opacity}
-            aria-label="Opacity percentage"
-            className="figuma-color-alpha-input"
-            onChange={(e) => {
-              const val = Math.max(0, Math.min(100, Number(e.target.value) || 0))
-              onChange(color, val)
-            }}
-          />
-          <span className="figuma-color-pct">%</span>
-        </div>
-      </div>
+          <div className="figuma-color-sliders">
+            <div className="figuma-color-slider-row">
+              <input
+                type="range"
+                min={0}
+                max={359.9}
+                step={0.5}
+                value={hsv.h}
+                aria-label="Hue"
+                className="figuma-hue-slider"
+                onChange={(e) => {
+                  const h = parseFloat(e.target.value)
+                  updateFromHsv({ h, s: hsv.s, v: hsv.v })
+                }}
+              />
+            </div>
+            <div className="figuma-color-slider-row">
+              <div className="figuma-alpha-track-bg">
+                <div
+                  className="figuma-alpha-track-gradient"
+                  style={{
+                    background: `linear-gradient(to right, transparent, ${color})`,
+                  }}
+                />
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={opacity}
+                  aria-label="Color opacity"
+                  className="figuma-alpha-slider"
+                  onChange={(e) => onChange(color, parseInt(e.target.value, 10))}
+                />
+              </div>
+            </div>
+          </div>
 
-      <div className="figuma-color-swatches">
-        {PRESET_SWATCHES.map((swatch) => (
-          <button
-            key={swatch}
-            type="button"
-            className={`figuma-color-swatch-btn ${
-              swatch.toUpperCase() === color.toUpperCase() ? 'is-selected' : ''
-            }`}
-            style={{ backgroundColor: swatch }}
-            title={swatch}
-            aria-label={`Select color ${swatch}`}
-            onClick={() => {
-              setHsv(hexToHsv(swatch))
-              setHexDraft(swatch.replace('#', ''))
-              onChange(swatch, opacity)
-            }}
-          />
-        ))}
-      </div>
+          <div className="figuma-color-inputs">
+            <div className="figuma-color-hex-box">
+              <span className="figuma-color-hash">#</span>
+              <input
+                type="text"
+                value={hexDraft}
+                maxLength={6}
+                aria-label="Hex color"
+                className="figuma-color-hex-input"
+                onChange={(e) => {
+                  const val = e.target.value.toUpperCase()
+                  setHexDraft(val)
+                  const norm = normalizeHex(val)
+                  if (norm) {
+                    setHsv(hexToHsv(norm))
+                    onChange(norm, opacity)
+                  }
+                }}
+                onBlur={() => setHexDraft(color.replace('#', '').toUpperCase())}
+              />
+            </div>
+            <div className="figuma-color-alpha-box">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={opacity}
+                aria-label="Opacity percentage"
+                className="figuma-color-alpha-input"
+                onChange={(e) => {
+                  const val = Math.max(0, Math.min(100, Number(e.target.value) || 0))
+                  onChange(color, val)
+                }}
+              />
+              <span className="figuma-color-pct">%</span>
+            </div>
+          </div>
+
+          <div className="figuma-color-swatches">
+            {PRESET_SWATCHES.map((swatch) => (
+              <button
+                key={swatch}
+                type="button"
+                className={`figuma-color-swatch-btn ${swatch.toUpperCase() === color.toUpperCase() ? 'is-selected' : ''
+                  }`}
+                style={{ backgroundColor: swatch }}
+                title={swatch}
+                aria-label={`Select color ${swatch}`}
+                onClick={() => {
+                  setHsv(hexToHsv(swatch))
+                  setHexDraft(swatch.replace('#', ''))
+                  onChange(swatch, opacity)
+                }}
+              />
+            ))}
+          </div>
         </>
       )}
     </div>

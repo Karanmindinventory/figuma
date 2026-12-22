@@ -38,9 +38,6 @@ import {
   type FigumaTextCase,
 } from './figumaStyle'
 
-// ---------------------------------------------------------------------------
-// Minimal Figma Kiwi Schema for encoding Figuma -> Figma clipboard
-// ---------------------------------------------------------------------------
 const FIGMA_CLIPBOARD_SCHEMA_TEXT = `
 package figma;
 
@@ -269,9 +266,6 @@ function getEncoderCodec() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Base64 & Binary Helpers
-// ---------------------------------------------------------------------------
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
   const chunkSize = 0x8000
@@ -293,7 +287,6 @@ function base64ToBytes(base64: string): Uint8Array {
 }
 
 function decompressChunk(chunk: Uint8Array): Uint8Array {
-  // Zstandard magic: 0x28 0xB5 0x2F 0xFD
   if (
     chunk.length >= 4 &&
     chunk[0] === 0x28 &&
@@ -327,9 +320,6 @@ function writeUint32LE(buf: Uint8Array, offset: number, value: number): void {
   buf[offset + 3] = (value >>> 24) & 0xff
 }
 
-// ---------------------------------------------------------------------------
-// Figma Clipboard Detection & Decoding (Figma -> Figuma)
-// ---------------------------------------------------------------------------
 const FIGMA_BUFFER_REGEX = /<!--\(figma\)([\s\S]*?)\(\/figma\)-->/
 
 export function hasFigmaClipboardData(html: string): boolean {
@@ -435,7 +425,7 @@ export function decodeFigKiwiBuffer(buffer: Uint8Array): DecodedFigmaMessage {
     throw new Error('Invalid fig-kiwi header')
   }
 
-  let offset = 12 // 8 bytes magic + 4 bytes version
+  let offset = 12
   const chunks: Uint8Array[] = []
 
   while (offset + 4 <= buffer.length) {
@@ -615,10 +605,6 @@ function mapFigmaPaintsToFiguma(paints?: FigmaPaint[]): FigumaFillLayer[] {
   return layers
 }
 
-/**
- * Decodes Figma's binary path command blob into an SVG path string.
- * Command bytes: 0=end, 1=M(x,y), 2=L(x,y), 3=Q(cx,cy,x,y), 4=C(c1x,c1y,c2x,c2y,x,y), 5=Z
- */
 function decodeFigmaPathBlob(bytes: Uint8Array): string {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let i = 0
@@ -837,9 +823,6 @@ function buildVectorSvgDataUrl(
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
-/**
- * Imports Figma `fig-kiwi` HTML clipboard data into Figuma as native shapes.
- */
 export function importFigmaClipboardHtml(
   editor: Editor,
   html: string,
@@ -876,7 +859,6 @@ export function importFigmaClipboardHtml(
       )
     }
 
-    // Find top-level pasteable nodes (children of DOCUMENT/CANVAS or nodes whose parent isn't in nodeMap)
     const rootNodes: FigmaNodeChange[] = []
     for (const node of nodeMap.values()) {
       const nType = String(node.type ?? '').toUpperCase()
@@ -893,7 +875,6 @@ export function importFigmaClipboardHtml(
 
     if (rootNodes.length === 0) return false
 
-    // Compute bounding box of rootNodes so we can center them at viewport/cursor
     let minX = Infinity
     let minY = Infinity
     let maxX = -Infinity
@@ -952,7 +933,6 @@ export function importFigmaClipboardHtml(
         rootShapeIds.push(shapeId)
       }
 
-      // Frame / Component / Instance / Section
       if (
         nType === 'FRAME' ||
         nType === '4' ||
@@ -986,7 +966,6 @@ export function importFigmaClipboardHtml(
         return
       }
 
-      // Group
       if (nType === 'GROUP' || nType === '3') {
         shapesToCreate.push({
           id: shapeId,
@@ -1006,7 +985,6 @@ export function importFigmaClipboardHtml(
         return
       }
 
-      // Text
       if (nType === 'TEXT' || nType === '13') {
         const characters = node.textData?.characters ?? ''
         const overrides = node.textData?.styleOverrideTable ?? []
@@ -1110,7 +1088,6 @@ export function importFigmaClipboardHtml(
         return
       }
 
-      // Vector / Boolean Operation -> preserve exact path geometry as SVG image shape
       if (
         nType === 'VECTOR' ||
         nType === '6' ||
@@ -1153,7 +1130,6 @@ export function importFigmaClipboardHtml(
         }
       }
 
-      // Geo shapes: Ellipse, Polygon, Star, Line, Rectangle
       let geo: TLGeoShape['props']['geo'] = 'rectangle'
       if (nType === 'ELLIPSE' || nType === '9') {
         geo = 'ellipse'
@@ -1202,9 +1178,6 @@ export function importFigmaClipboardHtml(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Figuma -> Figma Clipboard Encoding (Figuma -> fig-kiwi + figmeta HTML)
-// ---------------------------------------------------------------------------
 function mapFigumaFillsToFigmaPaints(shape: TLShape): Record<string, unknown>[] {
   const style = getResolvedFigumaStyle(shape)
   const paints: Record<string, unknown>[] = []
@@ -1291,7 +1264,6 @@ export function encodeFigumaSelectionToFigKiwi(
   let nextLocalId = 10
   const nodeChanges: Record<string, unknown>[] = []
 
-  // Required DOCUMENT + CANVAS wrapper nodes for Figma paste
   const docGuid = { sessionID: 0, localID: 0 }
   const canvasGuid = { sessionID: 0, localID: 1 }
 
@@ -1494,7 +1466,6 @@ export function encodeFigumaSelectionToFigKiwi(
   const totalLen = 8 + 4 + 4 + compressedSchema.length + 4 + compressedMessage.length
   const out = new Uint8Array(totalLen)
 
-  // Magic "fig-kiwi" + version 15
   const magic = 'fig-kiwi'
   for (let i = 0; i < 8; i++) {
     out[i] = magic.charCodeAt(i)

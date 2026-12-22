@@ -213,8 +213,6 @@ export class SmartGeoShapeUtil extends GeoShapeUtil {
 
 const SmartTextBase = TextShapeUtil.configure({
   getCustomDisplayValues(_editor, shape) {
-    const figuma = getFigumaMeta(shape)
-    if (!figuma) return {}
     const style = getResolvedFigumaStyle(shape)
     const topFill = style.fills.find((f) => f.visible)
     let color = 'transparent'
@@ -236,15 +234,21 @@ const SmartTextBase = TextShapeUtil.configure({
 })
 
 export class SmartTextShapeUtil extends SmartTextBase {
+  override getDefaultProps(): TLTextShape['props'] {
+    return {
+      ...super.getDefaultProps(),
+      font: 'sans',
+      textAlign: 'start',
+      autoSize: true,
+    }
+  }
+
   override getBoundsSnapGeometry(shape: Parameters<TextShapeUtil['getBoundsSnapGeometry']>[0]) {
     return getFullBoundsSnapGeometry(this.editor, shape)
   }
 
   override component(shape: TLTextShape) {
     const base = super.component(shape)
-    const figuma = getFigumaMeta(shape)
-    if (!figuma) return base
-
     const style = getResolvedFigumaStyle(shape)
     const topFill = style.fills.find((f) => f.visible)
     const isGradient = topFill?.type === 'gradient'
@@ -407,8 +411,6 @@ export class SmartTextShapeUtil extends SmartTextBase {
       }
     })()
 
-    // getSvgJsx wraps toSvg output in scale(shape.props.scale), and TextShapeUtil.component
-    // renders at basePx before CSS scale(shape.props.scale), so keep toSvg in unscaled space.
     const fontSize = basePx
     const lineHeightPx =
       style.lineHeight > 0 ? fontSize * (style.lineHeight / 100) : fontSize * 1.4
@@ -418,7 +420,6 @@ export class SmartTextShapeUtil extends SmartTextBase {
       .replace(/['"]/g, '')
       .trim()
 
-    // Word-wrap lines to match unscaledWidth when autoSize is off
     const wrapLines = (): string[] => {
       const paragraphs = transformedText.split('\n')
       if (shape.props.autoSize || unscaledWidth <= 0 || typeof document === 'undefined') {

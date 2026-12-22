@@ -64,12 +64,12 @@ const FRAME_PRESETS: {
   width: number
   height: number
 }[] = [
-  { id: 'mobile-se', label: 'iPhone SE (Mobile)', width: 320, height: 568 },
-  { id: 'tablet-portrait', label: 'iPad (Tablet Portrait)', width: 768, height: 1024 },
-  { id: 'tablet-landscape', label: 'Tablet Landscape / Laptop', width: 1024, height: 768 },
-  { id: 'desktop-macbook', label: 'MacBook Pro (Desktop)', width: 1440, height: 900 },
-  { id: 'desktop-fhd', label: 'Full HD Monitor', width: 1920, height: 1080 },
-]
+    { id: 'mobile-se', label: 'iPhone SE (Mobile)', width: 320, height: 568 },
+    { id: 'tablet-portrait', label: 'iPad (Tablet Portrait)', width: 768, height: 1024 },
+    { id: 'tablet-landscape', label: 'Tablet Landscape / Laptop', width: 1024, height: 768 },
+    { id: 'desktop-macbook', label: 'MacBook Pro (Desktop)', width: 1440, height: 900 },
+    { id: 'desktop-fhd', label: 'Full HD Monitor', width: 1920, height: 1080 },
+  ]
 
 function ToolTooltip({ label, shortcut }: { label: string; shortcut?: string }) {
   return (

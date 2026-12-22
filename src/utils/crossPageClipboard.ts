@@ -24,10 +24,6 @@ export function clearInternalClipboard(): void {
   internalClipboard = null
 }
 
-/**
- * Synchronously snapshots the selected shapes (and their descendants, bindings,
- * and assets) into an in-memory buffer for zero-lag cross-page paste.
- */
 export function copySelectionToInternalClipboard(
   editor: Editor,
   shapeIds?: TLShapeId[]
@@ -47,12 +43,6 @@ export function copySelectionToInternalClipboard(
   return internalClipboard
 }
 
-/**
- * Pastes the in-memory clipboard onto the current page with zero lag.
- * - On a different page without an explicit point, preserves original coordinates (like Figma).
- * - On the same page without an explicit point, offsets slightly so duplicates are visible.
- * - With an explicit point (e.g. "Paste here"), centers the pasted bounds at that point.
- */
 export function pasteFromInternalClipboard(
   editor: Editor,
   options?: { point?: VecLike; preservePosition?: boolean }
@@ -85,7 +75,6 @@ export function pasteFromInternalClipboard(
       ),
     }
     editor.putContentOntoCurrentPage(shifted, { select: true })
-    // Update stored position so repeated Ctrl+V cascades neatly
     internalClipboard = {
       ...internalClipboard,
       content: shifted,
@@ -93,14 +82,10 @@ export function pasteFromInternalClipboard(
     return true
   }
 
-  // Different page: paste at exact original coordinates (Figma behavior)
   editor.putContentOntoCurrentPage(content, { select: true })
   return true
 }
 
-/**
- * Directly copies or moves the current selection to another page with zero lag.
- */
 export function transferSelectionToPage(
   editor: Editor,
   targetPageId: TLPageId,

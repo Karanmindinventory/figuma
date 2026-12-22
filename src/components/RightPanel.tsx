@@ -710,14 +710,12 @@ const TrackedRightPanel = track(function RightPanelInner() {
       onPointerDown={(e) => e.stopPropagation()}
       aria-label="Design Inspector"
     >
-      {/* Header */}
       <div className="figuma-panel-header">
         <span className="figuma-panel-title">{getSelectionTitle(selectedShapes)}</span>
         {contextLabel ? <span className="figuma-panel-badge">{contextLabel}</span> : null}
       </div>
 
       <div className="figuma-panel-scroll">
-        {/* Alignment & Position */}
         <section className="figuma-section">
           <div className="figuma-sublabel">Alignment</div>
           <div className="figuma-align-grid">

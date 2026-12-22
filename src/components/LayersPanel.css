@@ -298,7 +298,6 @@
   border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-/* Brand header above Pages */
 .figuma-brand-header {
   display: flex;
   align-items: center;
@@ -324,7 +323,6 @@
   line-height: 1;
 }
 
-/* Pages section above Layers */
 .figuma-pages-section {
   display: flex;
   flex-direction: column;

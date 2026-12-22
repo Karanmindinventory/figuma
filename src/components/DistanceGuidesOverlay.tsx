@@ -307,8 +307,6 @@ export const DistanceGuidesOverlay = track(function DistanceGuidesOverlayInner()
     (shape) => !excludedIds.has(shape.id)
   )
 
-  // If hovering empty space (or only selected shapes) and selection is inside a frame,
-  // measure against the nearest ancestor frame just like Figma.
   if (!targetShape && selectedIds.length >= 1) {
     const firstShape = editor.getShape(selectedIds[0])
     if (firstShape) {
@@ -348,7 +346,6 @@ export const DistanceGuidesOverlay = track(function DistanceGuidesOverlayInner()
       }}
       aria-hidden="true"
     >
-      {/* Target element highlight outline */}
       <rect
         x={targetTopLeft.x}
         y={targetTopLeft.y}
@@ -360,7 +357,6 @@ export const DistanceGuidesOverlay = track(function DistanceGuidesOverlayInner()
         strokeOpacity={0.65}
       />
 
-      {/* Dashed extension lines when shapes don't overlap on an axis */}
       {extensions.map((ext, idx) => {
         const p1 = editor.pageToViewport({ x: ext.x1, y: ext.y1 })
         const p2 = editor.pageToViewport({ x: ext.x2, y: ext.y2 })
@@ -379,7 +375,6 @@ export const DistanceGuidesOverlay = track(function DistanceGuidesOverlayInner()
         )
       })}
 
-      {/* Distance measurement lines & pixel badges */}
       {lines.map((line, idx) => {
         const p1 = editor.pageToViewport({ x: line.x1, y: line.y1 })
         const p2 = editor.pageToViewport({ x: line.x2, y: line.y2 })
@@ -389,7 +384,6 @@ export const DistanceGuidesOverlay = track(function DistanceGuidesOverlayInner()
         const labelWidth = Math.max(20, line.label.length * 7 + 10)
         const labelHeight = 16
 
-        // Offset badge slightly if line is very short in screen space
         const screenLen = Math.hypot(p2.x - p1.x, p2.y - p1.y)
         const badgeY =
           line.orientation === 'horizontal' && screenLen < labelWidth + 8
@@ -400,7 +394,6 @@ export const DistanceGuidesOverlay = track(function DistanceGuidesOverlayInner()
             ? midX + labelWidth / 2 + 6
             : midX
 
-        // End caps (ticks)
         const tick = 3
         return (
           <g key={`line-${idx}`}>

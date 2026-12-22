@@ -3,6 +3,8 @@ import {
   AssetRecordType,
   createShapeId,
   DefaultDashStyle,
+  DefaultFontStyle,
+  DefaultHorizontalAlignStyle,
   DefaultShapeWrapper,
   Tldraw,
   useEditor,
@@ -59,20 +61,19 @@ const CUSTOM_SHAPE_UTILS = [
 
 const HiddenAwareShapeWrapper = forwardRef<
   HTMLDivElement,
-  ComponentProps<typeof DefaultShapeWrapper>
->(function HiddenAwareShapeWrapper({ shape, style, ...props }, ref) {
-  const isHidden = Boolean(
-    (shape.meta as Record<string, unknown> | undefined)?.figumaHidden
-  )
-  return (
-    <DefaultShapeWrapper
-      ref={ref}
-      shape={shape}
-      style={isHidden ? { ...style, display: 'none' } : style}
-      {...props}
-    />
-  )
-})
+  ComponentProps<typeof DefaultShapeWrapper>>(function HiddenAwareShapeWrapper({ shape, style, ...props }, ref) {
+    const isHidden = Boolean(
+      (shape.meta as Record<string, unknown> | undefined)?.figumaHidden
+    )
+    return (
+      <DefaultShapeWrapper
+        ref={ref}
+        shape={shape}
+        style={isHidden ? { ...style, display: 'none' } : style}
+        {...props}
+      />
+    )
+  })
 
 function ClipboardAndContextHandler() {
   const editor = useEditor()
@@ -341,20 +342,6 @@ function ClipboardAndContextHandler() {
       }
     }
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTextInputActive(e.target as HTMLElement | null)) return
-      if (editor.getEditingShapeId() !== null) return
-
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
-        const selectedIds = editor.getSelectedShapeIds()
-        if (selectedIds.length > 0) {
-          e.preventDefault()
-          editor.markHistoryStoppingPoint('duplicate')
-          editor.duplicateShapes(selectedIds, { x: 16, y: 16 })
-        }
-      }
-    }
-
     const handleContextMenu = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null
       if (
@@ -373,13 +360,11 @@ function ClipboardAndContextHandler() {
     window.addEventListener('copy', handleCopy, { capture: true })
     window.addEventListener('cut', handleCut, { capture: true })
     window.addEventListener('paste', handlePaste, { capture: true })
-    window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('contextmenu', handleContextMenu)
     return () => {
       window.removeEventListener('copy', handleCopy, { capture: true })
       window.removeEventListener('cut', handleCut, { capture: true })
       window.removeEventListener('paste', handlePaste, { capture: true })
-      window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('contextmenu', handleContextMenu)
     }
   }, [editor, insertImageShape])
@@ -447,6 +432,8 @@ function App() {
         onMount={(editor) => {
           editor.user.updateUserPreferences({ isSnapMode: true })
           editor.setStyleForNextShapes(DefaultDashStyle, 'solid')
+          editor.setStyleForNextShapes(DefaultFontStyle, 'sans')
+          editor.setStyleForNextShapes(DefaultHorizontalAlignStyle, 'start')
           editor.updateThemes((themes) => {
             themes.default.colors.light.brushFill = 'rgba(255, 0, 0, 0.22)'
             themes.default.colors.light.brushStroke = 'rgba(255, 255, 255, 0.85)'

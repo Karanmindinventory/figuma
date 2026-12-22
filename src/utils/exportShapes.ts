@@ -121,9 +121,6 @@ function resolveFrameExportTargets(
     }
   }
 
-  // When exporting multiple shapes or the whole page and there is a single top-level frame
-  // whose bounds collide with every exported shape (e.g. rotated labels near its edges),
-  // crop to that frame's exact bounds instead of expanding to rotated bounding-box overhang.
   const targetShapes = ids
     .map((id) => editor.getShape(id))
     .filter((s): s is TLShape => Boolean(s))
@@ -437,7 +434,6 @@ async function resolveFigumaExportImages(svgEl: SVGSVGElement): Promise<void> {
         x = (w - imgW) * 0.5
         y = (h - imgH) * 0.5
       } else {
-        // 'cover'
         if (scale === 100) {
           const factor = Math.max(w / natW, h / natH)
           imgW = natW * factor
@@ -518,8 +514,6 @@ async function rasterizeSvgElement(
 
   const serialized = new XMLSerializer().serializeToString(svgEl)
   const svgBlob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' })
-  // Use a data URL rather than a blob: URL so SVGs containing <foreignObject>
-  // (e.g. text shapes) do not taint the canvas in Chromium.
   const svgUrl = await readBlobAsDataUrl(svgBlob)
 
   const img = new Image()
@@ -579,8 +573,6 @@ function injectSingleFrameSvg(
   const { tl, tr, br, bl, isUniform } = getClampedCornerRadii(style, w, h)
   const hasRoundedCorners = tl > 0 || tr > 0 || br > 0 || bl > 0
 
-  // tldraw's getSvgElement skips calling toSvg() on singleFrameShapeId, so render
-  // the frame's own fills, gradients, image fills, and stroke here.
   const markup = renderToStaticMarkup(
     createElement(
       'svg',
@@ -600,7 +592,6 @@ function injectSingleFrameSvg(
     frameGroup.appendChild(doc.importNode(child, true))
   }
 
-  // If the frame has rounded corners, clip its children to the rounded rect
   if (hasRoundedCorners) {
     const safeId = frame.id.replace(/[^a-zA-Z0-9_-]/g, '')
     const outerClipId = `frame-outer-clip-${safeId}`
