@@ -193,6 +193,10 @@ function ClipboardAndContextHandler() {
             historyLabel: 'paste-svg',
             point,
           })
+          return
+        }
+        if (text) {
+          await editor.putExternalContent({ type: 'text', text, point })
         }
       } catch {
       }
@@ -434,6 +438,9 @@ function App() {
           editor.setStyleForNextShapes(DefaultDashStyle, 'solid')
           editor.setStyleForNextShapes(DefaultFontStyle, 'sans')
           editor.setStyleForNextShapes(DefaultHorizontalAlignStyle, 'start')
+          editor.registerExternalContentHandler('url', async ({ url, point }) => {
+            await editor.putExternalContent({ type: 'text', text: url, point })
+          })
           editor.updateThemes((themes) => {
             themes.default.colors.light.brushFill = 'rgba(255, 0, 0, 0.22)'
             themes.default.colors.light.brushStroke = 'rgba(255, 255, 255, 0.85)'

@@ -13,10 +13,54 @@ export function readBlobAsDataUrl(blob: Blob): Promise<string> {
   })
 }
 
-export function getImageDimensions(src: string): Promise<{ w: number; h: number }> {
+const IMAGE_URL_EXT_RE = /\.(svg|png|jpe?g|webp|gif|ico|bmp|avif)$/i
+
+export function isImageUrl(raw: string): boolean {
+  const trimmed = raw.trim()
+  if (!trimmed || /\s/.test(trimmed)) return false
+  if (/^data:image\/[a-z0-9.+-]+[,;]/i.test(trimmed)) return true
+  if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith('/')) return false
+  try {
+    const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+    const parsed = new URL(trimmed, base)
+    return IMAGE_URL_EXT_RE.test(parsed.pathname)
+  } catch {
+    return false
+  }
+}
+
+export function getMimeTypeFromImagePath(pathname: string): string {
+  const ext = pathname.split('.').pop()?.toLowerCase()
+  switch (ext) {
+    case 'svg':
+      return 'image/svg+xml'
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg'
+    case 'webp':
+      return 'image/webp'
+    case 'gif':
+      return 'image/gif'
+    case 'ico':
+      return 'image/x-icon'
+    case 'bmp':
+      return 'image/bmp'
+    case 'avif':
+      return 'image/avif'
+    default:
+      return 'image/png'
+  }
+}
+
+export function getImageDimensions(
+  src: string,
+  crossOrigin = true
+): Promise<{ w: number; h: number }> {
   return new Promise((resolve, reject) => {
     const img = new Image()
-    img.crossOrigin = 'anonymous'
+    if (crossOrigin) {
+      img.crossOrigin = 'anonymous'
+    }
     img.onload = () => resolve({ w: img.naturalWidth || 240, h: img.naturalHeight || 240 })
     img.onerror = () => reject(new Error('Failed to load image'))
     img.src = src

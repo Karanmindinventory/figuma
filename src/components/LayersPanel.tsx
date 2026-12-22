@@ -29,6 +29,16 @@ function isShapeHidden(shape: TLShape): boolean {
   return Boolean((shape.meta as Record<string, unknown> | undefined)?.figumaHidden)
 }
 
+function isShapeOrAncestorHidden(editor: Editor, shape: TLShape): boolean {
+  let current: TLShape | undefined = shape
+  while (current) {
+    if (isShapeHidden(current)) return true
+    if (!isShapeId(current.parentId)) break
+    current = editor.getShape(current.parentId)
+  }
+  return false
+}
+
 function getShapeDisplayName(shape: TLShape): string {
   if (shape.type === 'frame') {
     const name = (shape.props as { name?: string }).name?.trim()
@@ -118,10 +128,10 @@ function LayerTypeIcon({ shape }: { shape: TLShape }) {
       geo === 'ellipse'
         ? 'circle'
         : geo === 'triangle' ||
-            geo === 'diamond' ||
-            geo === 'star' ||
-            geo === 'hexagon' ||
-            geo === 'arrow-right'
+          geo === 'diamond' ||
+          geo === 'star' ||
+          geo === 'hexagon' ||
+          geo === 'arrow-right'
           ? geo
           : 'rectangle'
     return <ShapeIcon id={iconId} />
@@ -463,8 +473,13 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
           figumaHidden: nextHidden,
         },
       })
-      if (nextHidden && editor.getSelectedShapeIds().includes(shape.id)) {
-        editor.deselect(shape.id)
+      if (nextHidden) {
+        const toDeselect = editor
+          .getSelectedShapeIds()
+          .filter((id) => id === shape.id || isDescendantOf(editor, id, shape.id))
+        if (toDeselect.length > 0) {
+          editor.deselect(...toDeselect)
+        }
       }
     },
     [editor]
@@ -480,7 +495,7 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
 
   const handleRowClick = useCallback(
     (e: React.MouseEvent, shape: TLShape) => {
-      if (isShapeHidden(shape)) return
+      if (isShapeOrAncestorHidden(editor, shape)) return
       if (e.metaKey || e.ctrlKey || e.shiftKey) {
         const current = editor.getSelectedShapeIds()
         if (current.includes(shape.id)) {
@@ -560,7 +575,7 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
 
   const rootChildIds = [...editor.getSortedChildIdsForParent(pageId)].reverse()
 
-  const renderLayerNode = (shapeId: TLShapeId, depth: number): React.ReactNode => {
+  const renderLayerNode = (shapeId: TLShapeId, depth: number, ancestorHidden = false): React.ReactNode => {
     const shape = editor.getShape(shapeId)
     if (!shape) return null
 
@@ -569,7 +584,7 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
     const isContainer = isContainerShape(shape)
     const isExpanded = expandedIds.has(shapeId)
     const isSelected = selectedSet.has(shapeId)
-    const hidden = isShapeHidden(shape)
+    const hidden = isShapeHidden(shape) || ancestorHidden
     const isEditing = editingId === shapeId
     const dropPos = dropTarget?.id === shapeId ? dropTarget.position : null
 
@@ -695,7 +710,7 @@ const TrackedLayersPanel = track(function LayersPanelInner() {
           </div>
         </div>
 
-        {hasChildren && isExpanded ? childIds.map((cid) => renderLayerNode(cid, depth + 1)) : null}
+        {hasChildren && isExpanded ? childIds.map((cid) => renderLayerNode(cid, depth + 1, hidden)) : null}
       </div>
     )
   }

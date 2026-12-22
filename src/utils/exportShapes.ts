@@ -67,23 +67,31 @@ export function getExportBaseName(editor: Editor, shapes: TLShape[]): string {
   }
 
   if (shapes.length > 1) {
-    return 'figuma-selection'
+    return 'karMa-selection'
   }
 
   const pageName = editor.getCurrentPage().name
-  return sanitizeFilename(pageName || 'figuma-page')
+  return sanitizeFilename(pageName || 'KarMa-page')
+}
+
+function isShapeOrAncestorHidden(editor: Editor, shape: TLShape): boolean {
+  let current: TLShape | undefined = shape
+  while (current) {
+    if ((current.meta as Record<string, unknown> | undefined)?.figumaHidden) return true
+    if (typeof current.parentId !== 'string' || !current.parentId.startsWith('shape:')) break
+    current = editor.getShape(current.parentId as TLShapeId)
+  }
+  return false
 }
 
 export function getExportTargetIds(editor: Editor, selectedShapes: TLShape[]): TLShapeId[] {
   if (selectedShapes.length > 0) {
-    const visible = selectedShapes.filter(
-      (s) => !(s.meta as Record<string, unknown> | undefined)?.figumaHidden
-    )
+    const visible = selectedShapes.filter((s) => !isShapeOrAncestorHidden(editor, s))
     return (visible.length > 0 ? visible : selectedShapes).map((s) => s.id)
   }
   return editor
     .getCurrentPageShapesSorted()
-    .filter((s) => !(s.meta as Record<string, unknown> | undefined)?.figumaHidden)
+    .filter((s) => !isShapeOrAncestorHidden(editor, s))
     .map((s) => s.id)
 }
 
@@ -105,7 +113,7 @@ function resolveFrameExportTargets(
       if (candidate.id === shape.id) continue
       if (candidate.parentId !== pageId) continue
       if (editor.isShapeFrameLike(candidate)) continue
-      if ((candidate.meta as Record<string, unknown> | undefined)?.figumaHidden) continue
+      if (isShapeOrAncestorHidden(editor, candidate)) continue
       const candidateBounds = editor.getShapeMaskedPageBounds(candidate.id)
       if (candidateBounds && frameBounds.collides(candidateBounds)) {
         overlappingTopLevelIds.push(candidate.id)
