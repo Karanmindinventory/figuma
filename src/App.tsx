@@ -18,6 +18,7 @@ import { BottomToolbar } from './components/BottomToolbar'
 import { CanvasContextMenu, type ContextMenuState } from './components/CanvasContextMenu'
 import { CommentsOverlay } from './components/CommentsOverlay'
 import { DistanceGuidesOverlay } from './components/DistanceGuidesOverlay'
+import { FrameAiOverlay } from './components/FrameAiOverlay'
 import { LayersPanel } from './components/LayersPanel'
 import { PixelGridOverlay } from './components/PixelGridOverlay'
 import { RightPanel } from './components/RightPanel'
@@ -185,11 +186,14 @@ function ClipboardAndContextHandler() {
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
+          target.isContentEditable ||
+          target.closest('.figuma-ai-chat') ||
+          target.closest('.figuma-frame-ai-anchor'))
       )
 
     const writeCopyToEvent = (e: ClipboardEvent, isCut: boolean) => {
       if (isTextInputActive(e.target as HTMLElement | null)) return
+      if (!isCut && window.getSelection()?.toString()) return
       if (editor.getEditingShapeId() !== null) return
 
       const selectedIds = editor.getSelectedShapeIds()
@@ -490,6 +494,7 @@ function App() {
         <LayersPanel />
         <RightPanel />
         <BottomToolbar />
+        <FrameAiOverlay />
       </Tldraw>
       {loaderPhase !== 'hidden' && <GifLoadingScreen fading={loaderPhase === 'fading'} />}
     </div>

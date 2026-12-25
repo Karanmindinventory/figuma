@@ -30,6 +30,7 @@ import {
   PlusIcon,
   Rotate90Icon,
   SolidLineIcon,
+  SparklesIcon,
   StrokeWeightIcon,
   TextAlignBottomIcon,
   TextAlignCenterIcon,
@@ -65,6 +66,7 @@ import {
   type FigumaStrokeStyle,
   type FigumaTextCase,
 } from '../utils/figumaStyle'
+import { AiChatPanel } from './AiChatPanel'
 import { ColorPickerPopover, HexInput, PercentInput } from './ColorPickerPopover'
 import { ExportSection } from './ExportSection'
 import './RightPanel.css'
@@ -287,6 +289,7 @@ function getStyleTargetShapes(editor: Editor, shapes: TLShape[]): TLShape[] {
 
 const TrackedRightPanel = track(function RightPanelInner() {
   const editor = useEditor()
+  const [rightTab, setRightTab] = useState<'design' | 'ai'>('design')
   const selectedIds = editor.getSelectedShapeIds()
   const selectedShapes = editor.getSelectedShapes()
 
@@ -307,6 +310,14 @@ const TrackedRightPanel = track(function RightPanelInner() {
     setPrevPageColor(pageBg.color)
     setPageHexDraft(pageBg.color.replace('#', ''))
   }
+
+  useEffect(() => {
+    const handleOpenAiChat = () => {
+      setRightTab('ai')
+    }
+    window.addEventListener('figuma:open-ai-chat', handleOpenAiChat)
+    return () => window.removeEventListener('figuma:open-ai-chat', handleOpenAiChat)
+  }, [])
 
   useEffect(() => {
     const root = document.documentElement
@@ -363,6 +374,43 @@ const TrackedRightPanel = track(function RightPanelInner() {
     })
   }, [selectedIds.length])
 
+  const tabBar = (
+    <div className="figuma-panel-tabs" role="tablist" aria-label="Right panel mode">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={rightTab === 'design'}
+        className={`figuma-panel-tab ${rightTab === 'design' ? 'is-design-active' : ''}`}
+        onClick={() => setRightTab('design')}
+      >
+        Design
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={rightTab === 'ai'}
+        className={`figuma-panel-tab ${rightTab === 'ai' ? 'is-active' : ''}`}
+        onClick={() => setRightTab('ai')}
+      >
+        <SparklesIcon size={13} />
+        <span>KarMa AI</span>
+      </button>
+    </div>
+  )
+
+  if (rightTab === 'ai') {
+    return (
+      <aside
+        className="figuma-right-panel figuma-right-panel--ai"
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label="AI Chat Assistant"
+      >
+        {tabBar}
+        <AiChatPanel />
+      </aside>
+    )
+  }
+
   if (selectedShapes.length === 0) {
     return (
       <aside
@@ -370,6 +418,7 @@ const TrackedRightPanel = track(function RightPanelInner() {
         onPointerDown={(e) => e.stopPropagation()}
         aria-label="Design Inspector"
       >
+        {tabBar}
         <div className="figuma-panel-header">
           <span className="figuma-panel-title">Design</span>
         </div>
@@ -716,6 +765,7 @@ const TrackedRightPanel = track(function RightPanelInner() {
       onPointerDown={(e) => e.stopPropagation()}
       aria-label="Design Inspector"
     >
+      {tabBar}
       <div className="figuma-panel-header">
         <span className="figuma-panel-title">{getSelectionTitle(selectedShapes)}</span>
         {contextLabel ? <span className="figuma-panel-badge">{contextLabel}</span> : null}

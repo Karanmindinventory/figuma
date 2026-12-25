@@ -25,6 +25,7 @@ export {
   FrameIcon,
   ImageIcon,
   PencilIcon,
+  SparklesIcon,
   TextIcon,
 } from './ToolbarIcons'
 export {

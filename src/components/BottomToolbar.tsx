@@ -10,6 +10,7 @@ import {
   PencilIcon,
   PointerIcon,
   ShapeIcon,
+  SparklesIcon,
   TextIcon,
   type PointerToolId,
 } from '../svg/element'
@@ -625,6 +626,23 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
               <EraserIcon />
             </button>
             <ToolTooltip label="Eraser" shortcut="E" />
+          </div>
+
+          <div className="figuma-divider" aria-hidden="true" />
+
+          <div className="figuma-btn-wrap">
+            <button
+              type="button"
+              className="figuma-tool-btn"
+              onClick={() => {
+                setOpenMenu(null)
+                window.dispatchEvent(new CustomEvent('figuma:open-ai-chat'))
+              }}
+              aria-label="Open KarMa AI Chat"
+            >
+              <SparklesIcon />
+            </button>
+            <ToolTooltip label="KarMa AI" shortcut="Alt+K" />
           </div>
         </div>
       </div>
