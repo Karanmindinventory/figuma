@@ -77,6 +77,7 @@ export interface FigumaFillLayer {
 }
 
 export type FigumaTextCase = 'none' | 'uppercase' | 'lowercase' | 'title' | 'camel'
+export type FigumaTextVerticalAlign = 'top' | 'middle' | 'bottom'
 
 export interface FigumaStyleMeta {
   fills?: FigumaFillLayer[]
@@ -117,6 +118,7 @@ export interface FigumaStyleMeta {
   lineHeight?: number
   letterSpacing?: number
   textCase?: FigumaTextCase
+  textVerticalAlign?: FigumaTextVerticalAlign
   rowGap?: number
   colGap?: number
 }
@@ -265,6 +267,7 @@ export function getResolvedFigumaStyle(shape: TLShape): Required<FigumaStyleMeta
     lineHeight: existing?.lineHeight ?? 140,
     letterSpacing: existing?.letterSpacing ?? 0,
     textCase: existing?.textCase ?? 'none',
+    textVerticalAlign: existing?.textVerticalAlign ?? 'top',
     rowGap: existing?.rowGap ?? 0,
     colGap: existing?.colGap ?? 0,
   }

@@ -14,10 +14,13 @@ import {
   TextShapeUtil,
   Vec,
   VideoShapeUtil,
+  getDisplayValues,
   getIndexBetween,
   renderHtmlFromRichText,
+  renderHtmlFromRichTextForMeasurement,
   sortByIndex,
   type BoundsSnapGeometry,
+  type ComputedCache,
   type Editor,
   type JsonObject,
   type SvgExportContext,
@@ -38,7 +41,6 @@ import {
   buildRoundedPolygonPath,
   DEFAULT_GRADIENT,
   getClampedCornerRadii,
-  getFigumaMeta,
   getPolygonPointsList,
   getResolvedFigumaStyle,
   getStarPointsList,
@@ -233,7 +235,143 @@ const SmartTextBase = TextShapeUtil.configure({
   },
 })
 
+function getLetterSpacingCss(letterSpacing: number): string | undefined {
+  return letterSpacing !== 0 ? `${letterSpacing / 100}em` : undefined
+}
+
+function getTextTransformCss(textCase: string | undefined): React.CSSProperties['textTransform'] {
+  switch (textCase) {
+    case 'uppercase':
+      return 'uppercase'
+    case 'lowercase':
+      return 'lowercase'
+    case 'title':
+      return 'capitalize'
+    default:
+      return undefined
+  }
+}
+
 export class SmartTextShapeUtil extends SmartTextBase {
+  private _sizeCache: ComputedCache<{ width: number; height: number }, TLTextShape> | null = null
+
+  private getSizeCache() {
+    if (!this._sizeCache) {
+      this._sizeCache = this.editor.store.createComputedCache(
+        'smart text size',
+        (shape: TLTextShape) => {
+          this.editor.fonts.trackFontsForShape(shape)
+          return this.measureTextDimensions(shape)
+        },
+        { areRecordsEqual: (a, b) => a.props === b.props && a.meta === b.meta }
+      )
+    }
+    return this._sizeCache
+  }
+
+  private measureTextDimensions(shape: TLTextShape): { width: number; height: number } {
+    const dv = getDisplayValues(this, shape)
+    const style = getResolvedFigumaStyle(shape)
+    const minWidth = 16
+    const maybeFixedWidth = shape.props.autoSize
+      ? null
+      : Math.max(minWidth, Math.floor(shape.props.w))
+    const html = renderHtmlFromRichTextForMeasurement(this.editor, shape.props.richText)
+    const letterSpacing = getLetterSpacingCss(style.letterSpacing)
+    const textTransform = getTextTransformCss(style.textCase)
+    const otherStyles: Record<string, string> = {}
+    if (letterSpacing) otherStyles['letter-spacing'] = letterSpacing
+    if (textTransform) otherStyles['text-transform'] = textTransform
+
+    const result = this.editor.textMeasure.measureHtml(html, {
+      lineHeight: dv.lineHeight,
+      fontWeight: dv.fontWeight,
+      fontStyle: dv.fontStyle,
+      padding: '0px',
+      fontFamily: dv.fontFamily,
+      fontSize: dv.fontSize,
+      maxWidth: maybeFixedWidth,
+      otherStyles,
+    })
+
+    return {
+      width: maybeFixedWidth ?? Math.max(minWidth, result.w + 1),
+      height: Math.max(dv.fontSize, result.h),
+    }
+  }
+
+  override getMinDimensions(shape: TLTextShape) {
+    return this.getSizeCache().get(shape.id) ?? this.measureTextDimensions(shape)
+  }
+
+  override onBeforeUpdate(prev: TLTextShape, next: TLTextShape) {
+    if (!next.props.autoSize) return
+
+    const styleDidChange =
+      prev.props.size !== next.props.size ||
+      prev.props.textAlign !== next.props.textAlign ||
+      prev.props.font !== next.props.font ||
+      (prev.props.scale !== 1 && next.props.scale === 1)
+
+    const textDidChange = prev.props.richText !== next.props.richText
+
+    let metaStyleDidChange = false
+    if (prev.meta !== next.meta) {
+      const prevStyle = getResolvedFigumaStyle(prev)
+      const nextStyle = getResolvedFigumaStyle(next)
+      metaStyleDidChange =
+        prevStyle.letterSpacing !== nextStyle.letterSpacing ||
+        prevStyle.fontFamily !== nextStyle.fontFamily ||
+        prevStyle.fontWeight !== nextStyle.fontWeight ||
+        prevStyle.lineHeight !== nextStyle.lineHeight ||
+        prevStyle.textCase !== nextStyle.textCase
+    }
+
+    if (!styleDidChange && !textDidChange && !metaStyleDidChange) return
+
+    const boundsA = this.getMinDimensions(prev)
+    const boundsB = this.measureTextDimensions(next)
+
+    const wA = boundsA.width * prev.props.scale
+    const hA = boundsA.height * prev.props.scale
+    const wB = boundsB.width * next.props.scale
+    const hB = boundsB.height * next.props.scale
+
+    let delta: Vec | undefined
+
+    switch (next.props.textAlign) {
+      case 'middle': {
+        delta = new Vec((wB - wA) / 2, textDidChange ? 0 : (hB - hA) / 2)
+        break
+      }
+      case 'end': {
+        delta = new Vec(wB - wA, textDidChange ? 0 : (hB - hA) / 2)
+        break
+      }
+      default: {
+        if (textDidChange) break
+        delta = new Vec(0, (hB - hA) / 2)
+        break
+      }
+    }
+
+    if (delta) {
+      delta.rot(next.rotation)
+      const { x, y } = next
+      return {
+        ...next,
+        x: x - delta.x,
+        y: y - delta.y,
+        props: { ...next.props, w: wB },
+      }
+    }
+
+    return {
+      ...next,
+      props: { ...next.props, w: wB },
+    }
+  }
+
   override getDefaultProps(): TLTextShape['props'] {
     return {
       ...super.getDefaultProps(),
@@ -257,21 +395,15 @@ export class SmartTextShapeUtil extends SmartTextBase {
       <div
         className="figuma-custom-text-wrap"
         data-gradient-text={isGradient ? 'true' : undefined}
+        data-vertical-align={style.textVerticalAlign}
         style={
           {
             width: '100%',
             height: '100%',
             '--figuma-font-family': style.fontFamily,
             '--figuma-font-weight': String(style.fontWeight),
-            letterSpacing: style.letterSpacing !== 0 ? `${style.letterSpacing / 100}em` : undefined,
-            textTransform:
-              style.textCase === 'uppercase'
-                ? 'uppercase'
-                : style.textCase === 'lowercase'
-                  ? 'lowercase'
-                  : style.textCase === 'title'
-                    ? 'capitalize'
-                    : undefined,
+            letterSpacing: getLetterSpacingCss(style.letterSpacing),
+            textTransform: getTextTransformCss(style.textCase),
             ...(isGradient
               ? {
                   '--figuma-text-gradient': buildCssGradient(
@@ -301,14 +433,7 @@ export class SmartTextShapeUtil extends SmartTextBase {
       const lineHeightMultiplier = style.lineHeight > 0 ? style.lineHeight / 100 : 1.4
       const lineHeightPx = Math.round(basePx * lineHeightMultiplier)
       const html = renderHtmlFromRichText(this.editor, shape.props.richText)
-      const textTransformCss =
-        style.textCase === 'uppercase'
-          ? 'uppercase'
-          : style.textCase === 'lowercase'
-            ? 'lowercase'
-            : style.textCase === 'title'
-              ? 'capitalize'
-              : undefined
+      const textTransformCss = getTextTransformCss(style.textCase)
       const align = shape.props.textAlign
       const cssTextAlign = align === 'middle' ? 'center' : align
       const justifyContent =
@@ -317,13 +442,18 @@ export class SmartTextShapeUtil extends SmartTextBase {
           : cssTextAlign === 'start'
             ? 'flex-start'
             : 'flex-end'
+      const alignItems =
+        style.textVerticalAlign === 'top'
+          ? 'flex-start'
+          : style.textVerticalAlign === 'bottom'
+            ? 'flex-end'
+            : 'center'
       const topFill = style.fills.find((f) => f.visible)
       const isGradient = topFill?.type === 'gradient'
       const gradientCss = isGradient
         ? buildCssGradient(topFill.gradient ?? DEFAULT_GRADIENT)
         : undefined
-      const letterSpacingCss =
-        style.letterSpacing !== 0 ? `${style.letterSpacing / 100}em` : undefined
+      const letterSpacingCss = getLetterSpacingCss(style.letterSpacing)
 
       return (
         <g style={style.blendMode !== 'normal' ? { mixBlendMode: style.blendMode } : undefined}>
@@ -347,7 +477,7 @@ export class SmartTextShapeUtil extends SmartTextBase {
                   width: '100%',
                   height: '100%',
                   justifyContent,
-                  alignItems: 'center',
+                  alignItems,
                   padding: `${inkMargin}px`,
                   boxSizing: 'border-box',
                   letterSpacing: letterSpacingCss,
@@ -356,10 +486,10 @@ export class SmartTextShapeUtil extends SmartTextBase {
               }
             >
               <div
-                style={
+                  style={
                   {
                     display: 'flex',
-                    alignItems: 'center',
+                    alignItems,
                     justifyContent,
                     width: Math.ceil(unscaledWidth),
                     minWidth: Math.ceil(unscaledWidth),
@@ -731,13 +861,15 @@ function toRgbaColor(hex: string, opacity: number): string {
 
 const ConfiguredDrawShapeUtil = DrawShapeUtil.configure({
   getCustomDisplayValues(_editor: Editor, shape: TLDrawShape) {
-    const figuma = getFigumaMeta(shape)
-    if (!figuma) return {}
     const style = getResolvedFigumaStyle(shape)
+    const strokeHex =
+      style.strokeType === 'gradient'
+        ? (style.strokeGradient.stops[0]?.color ?? style.strokeColor)
+        : style.strokeColor
     const strokeColor =
       !style.strokeVisible || style.strokeWidth <= 0
         ? 'transparent'
-        : toRgbaColor(style.strokeColor, style.strokeOpacity)
+        : toRgbaColor(strokeHex, style.strokeOpacity)
     const fillColor = !style.fillVisible
       ? 'transparent'
       : toRgbaColor(style.fillColor, style.fillOpacity)
@@ -810,13 +942,15 @@ function getArrowBreakPoints(shape: TLArrowShape): ArrowBreakPoint[] {
 
 const ConfiguredLineShapeUtil = LineShapeUtil.configure({
   getCustomDisplayValues(_editor: Editor, shape: TLLineShape) {
-    const figuma = getFigumaMeta(shape)
-    if (!figuma) return {}
     const style = getResolvedFigumaStyle(shape)
+    const strokeHex =
+      style.strokeType === 'gradient'
+        ? (style.strokeGradient.stops[0]?.color ?? style.strokeColor)
+        : style.strokeColor
     const strokeColor =
       !style.strokeVisible || style.strokeWidth <= 0
         ? 'transparent'
-        : toRgbaColor(style.strokeColor, style.strokeOpacity)
+        : toRgbaColor(strokeHex, style.strokeOpacity)
     return {
       strokeColor,
       strokeWidth: style.strokeWidth,
@@ -875,13 +1009,15 @@ export class SmartLineShapeUtil extends ConfiguredLineShapeUtil {
 
 const ConfiguredArrowShapeUtil = ArrowShapeUtil.configure({
   getCustomDisplayValues(_editor: Editor, shape: TLArrowShape) {
-    const figuma = getFigumaMeta(shape)
-    if (!figuma) return {}
     const style = getResolvedFigumaStyle(shape)
+    const strokeHex =
+      style.strokeType === 'gradient'
+        ? (style.strokeGradient.stops[0]?.color ?? style.strokeColor)
+        : style.strokeColor
     const strokeColor =
       !style.strokeVisible || style.strokeWidth <= 0
         ? 'transparent'
-        : toRgbaColor(style.strokeColor, style.strokeOpacity)
+        : toRgbaColor(strokeHex, style.strokeOpacity)
     const fillColor = !style.fillVisible
       ? 'transparent'
       : toRgbaColor(style.fillColor, style.fillOpacity)

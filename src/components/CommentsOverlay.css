@@ -1,0 +1,310 @@
+.figuma-comments-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 400;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.figuma-comments-resolved-pill {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  z-index: 450;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+  color: #2c2c2c;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+}
+
+.figuma-comments-resolved-pill.is-active {
+  background: #0d99ff;
+  color: #ffffff;
+  border-color: #0d99ff;
+}
+
+.figuma-comment-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.figuma-comment-pin {
+  position: relative;
+  pointer-events: auto;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 4px;
+  background: #0d99ff;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.figuma-comment-pin:hover {
+  transform: translate(-50%, -100%) scale(1.08);
+}
+
+.figuma-comment-pin.is-active {
+  background: #0b7fd6;
+  transform: translate(-50%, -100%) scale(1.1);
+}
+
+.figuma-comment-pin.is-resolved {
+  background: #6b7280;
+  opacity: 0.78;
+}
+
+.figuma-comment-pin.is-draft {
+  background: #0d99ff;
+}
+
+.figuma-comment-pin-badge {
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.figuma-comment-pin-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #1e1e1e;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #ffffff;
+}
+
+.figuma-comment-popover {
+  position: absolute;
+  top: -34px;
+  left: 24px;
+  width: 288px;
+  pointer-events: auto;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  border-radius: 12px;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+  color: #1e1e1e;
+  overflow: hidden;
+  z-index: 30;
+}
+
+.figuma-comment-popover.is-flipped-left {
+  left: auto;
+  right: 24px;
+}
+
+.figuma-comment-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  background: #fafafa;
+}
+
+.figuma-comment-popover-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #333333;
+}
+
+.figuma-comment-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.figuma-comment-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #555555;
+  cursor: pointer;
+}
+
+.figuma-comment-icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #111111;
+}
+
+.figuma-comment-icon-btn.is-resolved {
+  color: #0d99ff;
+  background: rgba(13, 153, 255, 0.12);
+}
+
+.figuma-comment-icon-btn.is-danger:hover {
+  color: #d92d20;
+  background: rgba(217, 45, 32, 0.1);
+}
+
+.figuma-comment-thread {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.figuma-comment-reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.figuma-comment-avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0d99ff;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.figuma-comment-reply-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.figuma-comment-reply-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.figuma-comment-author {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e1e1e;
+}
+
+.figuma-comment-time {
+  font-size: 11px;
+  color: #888888;
+}
+
+.figuma-comment-text {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #2c2c2c;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.figuma-comment-composer {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.figuma-comment-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.figuma-comment-reply-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  background: #fafafa;
+}
+
+.figuma-comment-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #1e1e1e;
+  background: #ffffff;
+  outline: none;
+}
+
+.figuma-comment-input:focus {
+  border-color: #0d99ff;
+}
+
+.figuma-comment-btn-primary {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 7px;
+  background: #0d99ff;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.figuma-comment-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.figuma-comment-btn-ghost {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #555555;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.figuma-comment-btn-ghost:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+

@@ -92,7 +92,7 @@ export function CanvasContextMenu({
   const mod = isMac ? '⌘' : 'Ctrl+'
 
   const left = Math.min(menu.x, window.innerWidth - 230)
-  const top = Math.min(menu.y, window.innerHeight - 320)
+  const top = Math.min(menu.y, window.innerHeight - 390)
 
   const handleCopy = () => {
     if (!hasSelection) return
@@ -144,6 +144,20 @@ export function CanvasContextMenu({
     if (!hasSelection) return
     editor.markHistoryStoppingPoint('duplicate')
     editor.duplicateShapes(selectedIds, { x: 16, y: 16 })
+    onClose()
+  }
+
+  const handleBringToFront = () => {
+    if (!hasSelection) return
+    editor.markHistoryStoppingPoint('bring-to-front')
+    editor.bringToFront(selectedIds)
+    onClose()
+  }
+
+  const handleSendToBack = () => {
+    if (!hasSelection) return
+    editor.markHistoryStoppingPoint('send-to-back')
+    editor.sendToBack(selectedIds)
     onClose()
   }
 
@@ -212,6 +226,28 @@ export function CanvasContextMenu({
       >
         <span>Duplicate</span>
         <span className="figuma-context-menu-shortcut">{mod}D</span>
+      </button>
+
+      <div className="figuma-context-menu-sep" />
+
+      <button
+        type="button"
+        className="figuma-context-menu-item"
+        disabled={!hasSelection}
+        onClick={handleBringToFront}
+      >
+        <span>Bring to front</span>
+        <span className="figuma-context-menu-shortcut">]</span>
+      </button>
+
+      <button
+        type="button"
+        className="figuma-context-menu-item"
+        disabled={!hasSelection}
+        onClick={handleSendToBack}
+      >
+        <span>Send to back</span>
+        <span className="figuma-context-menu-shortcut">[</span>
       </button>
 
       {otherPages.length > 0 && (

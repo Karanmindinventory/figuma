@@ -78,3 +78,99 @@ export function DistributeVerticalIcon(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+export function TextAlignLeftIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" {...props}>
+      <path
+        d="M2.5 4h11M2.5 8h6.5M2.5 12h9"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function TextAlignCenterIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" {...props}>
+      <path
+        d="M2.5 4h11M4.75 8h6.5M3.5 12h9"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function TextAlignRightIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" {...props}>
+      <path
+        d="M2.5 4h11M7 8h6.5M4.5 12h9"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+export function TextAlignTopIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" {...props}>
+      <path
+        d="M3 3h10M8 5.5v8M5.5 8L8 5.5 10.5 8"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function TextAlignMiddleIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" {...props}>
+      <path
+        d="M3 8h10M8 2.5v3.75M6 4.25L8 6.25l2-2M8 13.5V9.75M6 11.75L8 9.75l2 2"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function TextAlignBottomIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" {...props}>
+      <path
+        d="M3 13h10M8 2.5v8M5.5 8L8 10.5 10.5 8"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function TypeSettingsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" {...props}>
+      <path
+        d="M5.5 3v4.5M5.5 10.5V13M10.5 3v2.5M10.5 8.5V13"
+        stroke="currentColor"
+        strokeWidth={1.25}
+        strokeLinecap="round"
+      />
+      <circle cx={5.5} cy={9} r={1.5} stroke="currentColor" strokeWidth={1.25} />
+      <circle cx={10.5} cy={7} r={1.5} stroke="currentColor" strokeWidth={1.25} />
+    </svg>
+  )
+}
+

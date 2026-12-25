@@ -21,6 +21,122 @@ import {
 } from '../utils/imageClipboard'
 import './ColorPickerPopover.css'
 
+export function HexInput({
+  value,
+  className,
+  ariaLabel,
+  onCommit,
+}: {
+  value: string
+  className?: string
+  ariaLabel: string
+  onCommit: (hex: string) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const cleanValue = value.replace('#', '').toUpperCase()
+
+  return (
+    <input
+      type="text"
+      maxLength={6}
+      className={className}
+      aria-label={ariaLabel}
+      value={editing ? draft : cleanValue}
+      onClick={(e) => e.stopPropagation()}
+      onFocus={(e) => {
+        setEditing(true)
+        setDraft(cleanValue)
+        e.currentTarget.select()
+      }}
+      onChange={(e) => {
+        const val = e.target.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase().slice(0, 6)
+        setDraft(val)
+        const norm = normalizeHex(val)
+        if (norm) {
+          onCommit(norm)
+        }
+      }}
+      onBlur={() => setEditing(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          e.stopPropagation()
+          setEditing(false)
+          e.currentTarget.blur()
+        }
+      }}
+    />
+  )
+}
+
+export function PercentInput({
+  value,
+  className,
+  ariaLabel,
+  onCommit,
+  min = 0,
+  max = 100,
+}: {
+  value: number
+  className?: string
+  ariaLabel: string
+  onCommit: (val: number) => void
+  min?: number
+  max?: number
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const rounded = Math.round(value)
+
+  const clampVal = (n: number) => Math.max(min, Math.min(max, n))
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      maxLength={3}
+      className={className}
+      aria-label={ariaLabel}
+      value={editing ? draft : String(rounded)}
+      onClick={(e) => e.stopPropagation()}
+      onFocus={(e) => {
+        setEditing(true)
+        setDraft(String(rounded))
+        e.currentTarget.select()
+      }}
+      onChange={(e) => {
+        const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 3)
+        setDraft(digits)
+        if (digits !== '') {
+          const parsed = parseInt(digits, 10)
+          if (!Number.isNaN(parsed)) {
+            onCommit(clampVal(parsed))
+          }
+        }
+      }}
+      onBlur={() => setEditing(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          e.stopPropagation()
+          setEditing(false)
+          e.currentTarget.blur()
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault()
+          const step = e.shiftKey ? 10 : 1
+          const base = editing && draft !== '' ? parseInt(draft, 10) || rounded : rounded
+          const next = clampVal(base + (e.key === 'ArrowUp' ? step : -step))
+          setDraft(String(next))
+          onCommit(next)
+        }
+      }}
+    />
+  )
+}
+
 const PRESET_SWATCHES = [
   '#FFFFFF',
   '#F4F4F5',
@@ -390,25 +506,18 @@ export function ColorPickerPopover({
                     className={`figuma-gradient-stop-row ${isSelected ? 'is-active' : ''}`}
                     onClick={() => setActiveStopId(stop.id)}
                   >
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
+                    <PercentInput
                       className="figuma-gradient-stop-pos"
                       value={stop.position}
-                      aria-label="Stop position percentage"
-                      onChange={(e) => {
-                        const val = Math.max(
-                          0,
-                          Math.min(100, parseInt(e.target.value, 10) || 0)
-                        )
+                      ariaLabel="Stop position percentage"
+                      onCommit={(val) =>
                         onGradientChange?.({
                           ...gradient,
                           stops: gradient.stops.map((s) =>
                             s.id === stop.id ? { ...s, position: val } : s
                           ),
                         })
-                      }}
+                      }
                     />
 
                     <div className="figuma-gradient-stop-pill">
@@ -432,45 +541,33 @@ export function ColorPickerPopover({
                           }}
                         />
                       </span>
-                      <input
-                        type="text"
-                        maxLength={6}
+                      <HexInput
                         className="figuma-gradient-stop-hex"
-                        value={stop.color.replace('#', '')}
-                        aria-label="Stop hex color"
-                        onChange={(e) => {
-                          const norm = normalizeHex(e.target.value)
-                          if (norm) {
-                            onGradientChange?.({
-                              ...gradient,
-                              stops: gradient.stops.map((s) =>
-                                s.id === stop.id ? { ...s, color: norm } : s
-                              ),
-                            })
-                          }
-                        }}
+                        value={stop.color}
+                        ariaLabel="Stop hex color"
+                        onCommit={(norm) =>
+                          onGradientChange?.({
+                            ...gradient,
+                            stops: gradient.stops.map((s) =>
+                              s.id === stop.id ? { ...s, color: norm } : s
+                            ),
+                          })
+                        }
                       />
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
+                      <PercentInput
                         className="figuma-gradient-stop-op"
                         value={stop.opacity}
-                        aria-label="Stop opacity"
-                        onChange={(e) => {
-                          const op = Math.max(
-                            0,
-                            Math.min(100, parseInt(e.target.value, 10) || 0)
-                          )
+                        ariaLabel="Stop opacity"
+                        onCommit={(op) =>
                           onGradientChange?.({
                             ...gradient,
                             stops: gradient.stops.map((s) =>
                               s.id === stop.id ? { ...s, opacity: op } : s
                             ),
                           })
-                        }}
+                        }
                       />
-                      <span style={{ fontSize: 10.5, color: '#777' }}>%</span>
+                      <span className="figuma-gradient-stop-pct">%</span>
                     </div>
 
                     <button
@@ -872,17 +969,11 @@ export function ColorPickerPopover({
               />
             </div>
             <div className="figuma-color-alpha-box">
-              <input
-                type="number"
-                min={0}
-                max={100}
+              <PercentInput
                 value={opacity}
-                aria-label="Opacity percentage"
+                ariaLabel="Opacity percentage"
                 className="figuma-color-alpha-input"
-                onChange={(e) => {
-                  const val = Math.max(0, Math.min(100, Number(e.target.value) || 0))
-                  onChange(color, val)
-                }}
+                onCommit={(val) => onChange(color, val)}
               />
               <span className="figuma-color-pct">%</span>
             </div>

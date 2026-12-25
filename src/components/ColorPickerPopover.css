@@ -171,7 +171,7 @@
 
 .figuma-color-inputs {
   display: grid;
-  grid-template-columns: 1fr 64px;
+  grid-template-columns: 1fr 62px;
   gap: 6px;
 }
 
@@ -180,7 +180,7 @@
   display: flex;
   align-items: center;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 6px;
   background: #f5f5f5;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -195,21 +195,27 @@
 
 .figuma-color-hash,
 .figuma-color-pct {
-  font-size: 11px;
+  font-size: 10px;
   color: #8c8c8c;
+  flex-shrink: 0;
 }
 
 .figuma-color-hex-input,
 .figuma-color-alpha-input {
   width: 100%;
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   color: #2c2c2c;
   font-family: inherit;
-  padding: 0 4px;
+  padding: 0 2px;
+}
+
+.figuma-color-alpha-input {
+  text-align: right;
 }
 
 .figuma-color-alpha-input::-webkit-inner-spin-button,
@@ -566,9 +572,9 @@
 
 .figuma-gradient-stop-row {
   display: grid;
-  grid-template-columns: 44px 1fr 22px;
+  grid-template-columns: 38px 1fr 20px;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 3px 4px;
   border-radius: 7px;
   cursor: pointer;
@@ -580,13 +586,15 @@
 
 .figuma-gradient-stop-pos {
   width: 100%;
+  min-width: 0;
   height: 26px;
-  padding: 0 4px;
+  padding: 0 3px;
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 6px;
   background: #f5f5f5;
   color: #1e1e1e;
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 500;
   text-align: center;
   outline: none;
 }
@@ -598,12 +606,13 @@
 .figuma-gradient-stop-pill {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   height: 26px;
   padding: 0 6px;
   border-radius: 6px;
   background: #f5f5f5;
   border: 1px solid rgba(0, 0, 0, 0.08);
+  min-width: 0;
 }
 
 .figuma-gradient-stop-row.is-active .figuma-gradient-stop-pill {
@@ -635,20 +644,30 @@
   border: none;
   background: transparent;
   color: #1e1e1e;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   outline: none;
   text-transform: uppercase;
+  padding: 0;
 }
 
 .figuma-gradient-stop-op {
-  width: 32px;
+  width: 24px;
+  flex-shrink: 0;
   border: none;
   background: transparent;
   color: #555555;
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 500;
   text-align: right;
   outline: none;
+  padding: 0;
+}
+
+.figuma-gradient-stop-pct {
+  font-size: 10px;
+  color: #777777;
+  flex-shrink: 0;
 }
 
 .figuma-gradient-stop-remove {

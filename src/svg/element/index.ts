@@ -9,10 +9,18 @@ export {
   AlignTopIcon,
   DistributeHorizontalIcon,
   DistributeVerticalIcon,
+  TextAlignBottomIcon,
+  TextAlignCenterIcon,
+  TextAlignLeftIcon,
+  TextAlignMiddleIcon,
+  TextAlignRightIcon,
+  TextAlignTopIcon,
+  TypeSettingsIcon,
 } from './AlignIcons'
 export {
   CheckIcon,
   ChevronDownIcon,
+  CommentIcon,
   EraserIcon,
   FrameIcon,
   ImageIcon,

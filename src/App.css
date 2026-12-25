@@ -11,6 +11,12 @@
   opacity: 0;
 }
 
+.tl-frame-heading,
+.tl-frame-label,
+.tl-frame-name-input {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
 .figuma-custom-text-wrap .tl-text-shape-label,
 .figuma-custom-text-wrap .tl-rich-text,
 .figuma-custom-text-wrap .tl-rich-text *,
@@ -20,6 +26,18 @@
   font-family: var(--figuma-font-family, inherit) !important;
   font-weight: var(--figuma-font-weight, inherit) !important;
   text-transform: inherit;
+}
+
+.figuma-custom-text-wrap[data-vertical-align='top'] .tl-text-shape-label {
+  align-items: flex-start;
+}
+
+.figuma-custom-text-wrap[data-vertical-align='middle'] .tl-text-shape-label {
+  align-items: center;
+}
+
+.figuma-custom-text-wrap[data-vertical-align='bottom'] .tl-text-shape-label {
+  align-items: flex-end;
 }
 
 .figuma-custom-text-wrap[data-gradient-text='true'] .tl-rich-text,

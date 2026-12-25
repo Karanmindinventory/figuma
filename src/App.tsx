@@ -7,16 +7,22 @@ import {
   Tldraw,
   useEditor,
   useValue,
+  type Editor,
+  type TLComponents,
+  type TLShape,
   type VecLike,
 } from 'tldraw'
 import 'tldraw/tldraw.css'
 import './App.css'
 import { BottomToolbar } from './components/BottomToolbar'
 import { CanvasContextMenu, type ContextMenuState } from './components/CanvasContextMenu'
+import { CommentsOverlay } from './components/CommentsOverlay'
 import { DistanceGuidesOverlay } from './components/DistanceGuidesOverlay'
 import { LayersPanel } from './components/LayersPanel'
+import { PixelGridOverlay } from './components/PixelGridOverlay'
 import { RightPanel } from './components/RightPanel'
 import { ClippedFrameShapeUtil } from './shapes/ClippedFrameShapeUtil'
+import { CommentTool } from './tools/CommentTool'
 import {
   copySelectionToInternalClipboard,
   getInternalClipboard,
@@ -43,6 +49,8 @@ import {
   SmartVideoShapeUtil,
 } from './shapes/SmartSnapShapeUtils'
 
+const CUSTOM_TOOLS = [CommentTool]
+
 const CUSTOM_SHAPE_UTILS = [
   ClippedFrameShapeUtil,
   SmartGeoShapeUtil,
@@ -59,19 +67,23 @@ const CUSTOM_SHAPE_UTILS = [
 
 const HiddenAwareShapeWrapper = forwardRef<
   HTMLDivElement,
-  ComponentProps<typeof DefaultShapeWrapper>>(function HiddenAwareShapeWrapper({ shape, style, ...props }, ref) {
-    const isHidden = Boolean(
-      (shape.meta as Record<string, unknown> | undefined)?.figumaHidden
-    )
-    return (
-      <DefaultShapeWrapper
-        ref={ref}
-        shape={shape}
-        style={isHidden ? { ...style, display: 'none' } : style}
-        {...props}
-      />
-    )
-  })
+  ComponentProps<typeof DefaultShapeWrapper>
+>(function HiddenAwareShapeWrapper({ shape, style, ...props }, ref) {
+  const editor = useEditor()
+  const isHidden = useValue(
+    'shape-hidden',
+    () => editor.isShapeHidden(shape.id),
+    [editor, shape.id]
+  )
+  return (
+    <DefaultShapeWrapper
+      ref={ref}
+      shape={shape}
+      style={isHidden ? { ...style, display: 'none' } : style}
+      {...props}
+    />
+  )
+})
 
 function ClipboardAndContextHandler() {
   const editor = useEditor()
@@ -321,15 +333,47 @@ function ClipboardAndContextHandler() {
       setContextMenu({ x: e.clientX, y: e.clientY, pagePoint })
     }
 
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      if (e.key !== ']' && e.key !== '[') return
+
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (editor.getEditingShapeId() !== null) return
+
+      const selectedIds = editor.getSelectedShapeIds()
+      if (selectedIds.length === 0) return
+
+      e.preventDefault()
+      if (e.key === ']') {
+        editor.markHistoryStoppingPoint('bring-to-front')
+        editor.bringToFront(selectedIds)
+      } else {
+        editor.markHistoryStoppingPoint('send-to-back')
+        editor.sendToBack(selectedIds)
+      }
+      setContextMenu(null)
+    }
+
     window.addEventListener('copy', handleCopy, { capture: true })
     window.addEventListener('cut', handleCut, { capture: true })
     window.addEventListener('paste', handlePaste, { capture: true })
     window.addEventListener('contextmenu', handleContextMenu)
+    window.addEventListener('keydown', handleKeyDown)
     return () => {
       window.removeEventListener('copy', handleCopy, { capture: true })
       window.removeEventListener('cut', handleCut, { capture: true })
       window.removeEventListener('paste', handlePaste, { capture: true })
       window.removeEventListener('contextmenu', handleContextMenu)
+      window.removeEventListener('keydown', handleKeyDown)
     }
   }, [editor, insertImageShape])
 
@@ -375,6 +419,28 @@ function PageTitleSync() {
   return null
 }
 
+function CanvasInFrontOverlays() {
+  return (
+    <>
+      <PixelGridOverlay />
+      <DistanceGuidesOverlay />
+      <CommentsOverlay />
+    </>
+  )
+}
+
+const getShapeVisibility = (shape: TLShape) =>
+  (shape.meta as Record<string, unknown> | undefined)?.figumaHidden
+    ? 'hidden'
+    : 'inherit'
+
+const TLDRAW_COMPONENTS: TLComponents = {
+  ContextMenu: null,
+  LoadingScreen: GifLoadingScreen,
+  InFrontOfTheCanvas: CanvasInFrontOverlays,
+  ShapeWrapper: HiddenAwareShapeWrapper,
+}
+
 function App() {
   const [loaderPhase, setLoaderPhase] = useState<'visible' | 'fading' | 'hidden'>('visible')
 
@@ -384,6 +450,27 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [loaderPhase])
 
+  const handleMount = useCallback((editor: Editor) => {
+    editor.user.updateUserPreferences({ isSnapMode: true })
+    editor.setCameraOptions({
+      zoomSteps: [0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256],
+    })
+    editor.setStyleForNextShapes(DefaultDashStyle, 'solid')
+    editor.setStyleForNextShapes(DefaultFontStyle, 'sans')
+    editor.setStyleForNextShapes(DefaultHorizontalAlignStyle, 'start')
+    editor.registerExternalContentHandler('url', async ({ url, point }) => {
+      await editor.putExternalContent({ type: 'text', text: url, point })
+    })
+    editor.updateThemes((themes) => {
+      themes.default.colors.light.brushFill = 'rgba(255, 0, 0, 0.22)'
+      themes.default.colors.light.brushStroke = 'rgba(255, 255, 255, 0.85)'
+      themes.default.colors.dark.brushFill = 'rgba(255, 0, 0, 0.22)'
+      themes.default.colors.dark.brushStroke = 'rgba(255, 0, 0, 0.85)'
+      return themes
+    })
+    setLoaderPhase((prev) => (prev === 'visible' ? 'fading' : prev))
+  }, [])
+
   return (
     <div
       style={{ position: 'fixed', inset: 0 }}
@@ -392,30 +479,11 @@ function App() {
       <Tldraw
         hideUi
         persistenceKey="karma-canvas"
+        tools={CUSTOM_TOOLS}
         shapeUtils={CUSTOM_SHAPE_UTILS}
-        onMount={(editor) => {
-          editor.user.updateUserPreferences({ isSnapMode: true })
-          editor.setStyleForNextShapes(DefaultDashStyle, 'solid')
-          editor.setStyleForNextShapes(DefaultFontStyle, 'sans')
-          editor.setStyleForNextShapes(DefaultHorizontalAlignStyle, 'start')
-          editor.registerExternalContentHandler('url', async ({ url, point }) => {
-            await editor.putExternalContent({ type: 'text', text: url, point })
-          })
-          editor.updateThemes((themes) => {
-            themes.default.colors.light.brushFill = 'rgba(255, 0, 0, 0.22)'
-            themes.default.colors.light.brushStroke = 'rgba(255, 255, 255, 0.85)'
-            themes.default.colors.dark.brushFill = 'rgba(255, 0, 0, 0.22)'
-            themes.default.colors.dark.brushStroke = 'rgba(255, 0, 0, 0.85)'
-            return themes
-          })
-          setLoaderPhase((prev) => (prev === 'visible' ? 'fading' : prev))
-        }}
-        components={{
-          ContextMenu: null,
-          LoadingScreen: GifLoadingScreen,
-          InFrontOfTheCanvas: DistanceGuidesOverlay,
-          ShapeWrapper: HiddenAwareShapeWrapper,
-        }}
+        getShapeVisibility={getShapeVisibility}
+        onMount={handleMount}
+        components={TLDRAW_COMPONENTS}
       >
         <ClipboardAndContextHandler />
         <PageTitleSync />

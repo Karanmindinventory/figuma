@@ -3,6 +3,7 @@ import { createShapeId, GeoShapeGeoStyle, track, useEditor } from 'tldraw'
 import {
   CheckIcon,
   ChevronDownIcon,
+  CommentIcon,
   EraserIcon,
   FrameIcon,
   ImageIcon,
@@ -159,6 +160,9 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
         setOpenMenu(null)
       } else if (key === 'e') {
         editor.setCurrentTool('eraser')
+        setOpenMenu(null)
+      } else if (key === 'c') {
+        editor.setCurrentTool('comment')
         setOpenMenu(null)
       }
     }
@@ -587,6 +591,22 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
               <TextIcon />
             </button>
             <ToolTooltip label="Text" shortcut="T" />
+          </div>
+
+          <div className="figuma-btn-wrap">
+            <button
+              type="button"
+              className={`figuma-tool-btn ${currentToolId === 'comment' ? 'is-active' : ''}`}
+              onClick={() => {
+                editor.setCurrentTool('comment')
+                setOpenMenu(null)
+              }}
+              aria-label="Comment"
+              aria-pressed={currentToolId === 'comment'}
+            >
+              <CommentIcon />
+            </button>
+            <ToolTooltip label="Comment" shortcut="C" />
           </div>
 
           <div className="figuma-divider" aria-hidden="true" />

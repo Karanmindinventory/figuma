@@ -31,6 +31,12 @@ import {
   Rotate90Icon,
   SolidLineIcon,
   StrokeWeightIcon,
+  TextAlignBottomIcon,
+  TextAlignCenterIcon,
+  TextAlignLeftIcon,
+  TextAlignMiddleIcon,
+  TextAlignRightIcon,
+  TextAlignTopIcon,
 } from '../svg/element'
 import {
   alignSelection,
@@ -59,7 +65,7 @@ import {
   type FigumaStrokeStyle,
   type FigumaTextCase,
 } from '../utils/figumaStyle'
-import { ColorPickerPopover } from './ColorPickerPopover'
+import { ColorPickerPopover, HexInput, PercentInput } from './ColorPickerPopover'
 import { ExportSection } from './ExportSection'
 import './RightPanel.css'
 
@@ -1223,35 +1229,66 @@ const TrackedRightPanel = track(function RightPanelInner() {
             <div className="figuma-sublabel" style={{ marginTop: 8 }}>
               Alignment
             </div>
-            <div className="figuma-typo-align-row">
-              {(
-                [
-                  { id: 'start', label: 'Align left' },
-                  { id: 'middle', label: 'Align center' },
-                  { id: 'end', label: 'Align right' },
-                ] as const
-              ).map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`figuma-typo-align-btn ${currentTextAlign === id ? 'is-active' : ''}`}
-                  title={label}
-                  aria-label={label}
-                  aria-pressed={currentTextAlign === id}
-                  onClick={() => {
-                    editor.markHistoryStoppingPoint('text-align')
-                    editor.updateShapes(
-                      textTargets.map((s) => ({
-                        id: s.id,
-                        type: 'text',
-                        props: { textAlign: id },
-                      })) as unknown as TLShapePartial[]
-                    )
-                  }}
-                >
-                  {id === 'start' ? '≡' : id === 'middle' ? '≣' : '⫢'}
-                </button>
-              ))}
+            <div className="figuma-typo-align-controls">
+              <div className="figuma-typo-align-group" role="group" aria-label="Horizontal alignment">
+                {(
+                  [
+                    { id: 'start', label: 'Align left', Icon: TextAlignLeftIcon },
+                    { id: 'middle', label: 'Align center', Icon: TextAlignCenterIcon },
+                    { id: 'end', label: 'Align right', Icon: TextAlignRightIcon },
+                  ] as const
+                ).map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`figuma-typo-align-btn ${currentTextAlign === id ? 'is-active' : ''}`}
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={currentTextAlign === id}
+                    onClick={() => {
+                      editor.markHistoryStoppingPoint('text-align')
+                      editor.updateShapes(
+                        textTargets.map((s) => ({
+                          id: s.id,
+                          type: 'text',
+                          props: { textAlign: id },
+                        })) as unknown as TLShapePartial[]
+                      )
+                    }}
+                  >
+                    <Icon />
+                  </button>
+                ))}
+              </div>
+
+              <div className="figuma-typo-align-group" role="group" aria-label="Vertical alignment">
+                {(
+                  [
+                    { id: 'top', label: 'Align top', Icon: TextAlignTopIcon },
+                    { id: 'middle', label: 'Align middle', Icon: TextAlignMiddleIcon },
+                    { id: 'bottom', label: 'Align bottom', Icon: TextAlignBottomIcon },
+                  ] as const
+                ).map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`figuma-typo-align-btn ${style.textVerticalAlign === id ? 'is-active' : ''}`}
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={style.textVerticalAlign === id}
+                    onClick={() =>
+                      updateShapesFigumaMeta(
+                        editor,
+                        textTargets,
+                        { textVerticalAlign: id },
+                        'text-vertical-align'
+                      )
+                    }
+                  >
+                    <Icon />
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="figuma-sublabel" style={{ marginTop: 8 }}>
@@ -1408,22 +1445,23 @@ const TrackedRightPanel = track(function RightPanelInner() {
                               : 'Linear'}
                         </button>
                       ) : (
-                        <input
-                          type="text"
+                        <HexInput
                           className="figuma-hex-input"
-                          value={layer.color.replace('#', '')}
-                          maxLength={6}
-                          aria-label="Fill hex color"
-                          onChange={(e) => {
-                            const norm = normalizeHex(e.target.value)
-                            if (norm) {
-                              updateLayer({ color: norm })
-                            }
-                          }}
+                          value={layer.color}
+                          ariaLabel="Fill hex color"
+                          onCommit={(norm) => updateLayer({ color: norm })}
                         />
                       )}
                       <span className="figuma-paint-divider" />
-                      <span className="figuma-paint-pct">{layer.opacity}%</span>
+                      <span className="figuma-paint-pct-wrap">
+                        <PercentInput
+                          className="figuma-paint-pct-input"
+                          value={layer.opacity}
+                          ariaLabel="Fill opacity percentage"
+                          onCommit={(val) => updateLayer({ opacity: val })}
+                        />
+                        <span className="figuma-paint-pct">%</span>
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -1521,25 +1559,32 @@ const TrackedRightPanel = track(function RightPanelInner() {
                       {style.strokeGradient.type === 'radial' ? 'Radial' : 'Linear'}
                     </button>
                   ) : (
-                    <input
-                      type="text"
+                    <HexInput
                       className="figuma-hex-input"
-                      value={style.strokeColor.replace('#', '')}
-                      maxLength={6}
-                      aria-label="Stroke hex color"
-                      onChange={(e) => {
-                        const norm = normalizeHex(e.target.value)
-                        if (norm) {
-                          updateShapesFigumaMeta(editor, styleTargets, {
-                            strokeType: 'solid',
-                            strokeColor: norm,
-                          })
-                        }
-                      }}
+                      value={style.strokeColor}
+                      ariaLabel="Stroke hex color"
+                      onCommit={(norm) =>
+                        updateShapesFigumaMeta(editor, styleTargets, {
+                          strokeType: 'solid',
+                          strokeColor: norm,
+                        })
+                      }
                     />
                   )}
                   <span className="figuma-paint-divider" />
-                  <span className="figuma-paint-pct">{style.strokeOpacity}%</span>
+                  <span className="figuma-paint-pct-wrap">
+                    <PercentInput
+                      className="figuma-paint-pct-input"
+                      value={style.strokeOpacity}
+                      ariaLabel="Stroke opacity percentage"
+                      onCommit={(val) =>
+                        updateShapesFigumaMeta(editor, styleTargets, {
+                          strokeOpacity: val,
+                        })
+                      }
+                    />
+                    <span className="figuma-paint-pct">%</span>
+                  </span>
                 </div>
                 <button
                   type="button"

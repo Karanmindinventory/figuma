@@ -305,7 +305,7 @@
   border: none;
   outline: none;
   background: transparent;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   color: #1e1e1e;
   font-family: inherit;
@@ -313,7 +313,7 @@
 }
 
 .figuma-num-suffix {
-  font-size: 10.5px;
+  font-size: 10px;
   color: #8c8c8c;
   flex-shrink: 0;
 }
@@ -325,7 +325,7 @@
 }
 
 .figuma-slider-num {
-  width: 74px;
+  width: 78px;
   flex-shrink: 0;
 }
 
@@ -442,13 +442,14 @@
 
 .figuma-paint-pill {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   height: 30px;
-  padding: 0 8px 0 5px;
+  padding: 0 6px 0 5px;
   background: #f5f5f5;
   border-radius: 7px;
-  gap: 7px;
+  gap: 5px;
   border: 1px solid transparent;
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
@@ -483,11 +484,12 @@
   border: none;
   outline: none;
   background: transparent;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   color: #1e1e1e;
   font-family: inherit;
   text-transform: uppercase;
+  padding: 0;
 }
 
 .figuma-paint-divider {
@@ -497,8 +499,27 @@
   flex-shrink: 0;
 }
 
+.figuma-paint-pct-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.figuma-paint-pct-input {
+  width: 24px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 500;
+  color: #555555;
+  font-family: inherit;
+  text-align: right;
+  padding: 0;
+}
+
 .figuma-paint-pct {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   color: #555555;
   flex-shrink: 0;
@@ -568,9 +589,16 @@
   border-color: #d4d4d8;
 }
 
-.figuma-typo-align-row {
+.figuma-typo-align-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.figuma-typo-align-group {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  flex: 1;
   gap: 2px;
   padding: 2px;
   border-radius: 7px;
@@ -578,13 +606,21 @@
 }
 
 .figuma-typo-align-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 24px;
   border: none;
   border-radius: 5px;
   background: transparent;
-  color: #555555;
-  font-size: 13px;
+  color: #6b7280;
+  font-size: 12px;
   cursor: pointer;
+  padding: 0;
+}
+
+.figuma-typo-align-btn:hover {
+  color: #1e1e1e;
 }
 
 .figuma-typo-align-btn.is-active {
