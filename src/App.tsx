@@ -37,6 +37,7 @@ import {
   readBlobAsDataUrl,
 } from './utils/imageClipboard'
 import { extractSvgFromText, prepareSvgAsset } from './utils/svgImport'
+import { startFigumaMcpBridge } from './utils/mcpBridge'
 import {
   SmartArrowShapeUtil,
   SmartBookmarkShapeUtil,
@@ -408,6 +409,16 @@ function GifLoadingScreen({ fading = false }: { fading?: boolean }) {
   )
 }
 
+function McpBridgeSync() {
+  const editor = useEditor()
+
+  useEffect(() => {
+    return startFigumaMcpBridge(editor)
+  }, [editor])
+
+  return null
+}
+
 function PageTitleSync() {
   const editor = useEditor()
   const pageName = useValue(
@@ -490,6 +501,7 @@ function App() {
         components={TLDRAW_COMPONENTS}
       >
         <ClipboardAndContextHandler />
+        <McpBridgeSync />
         <PageTitleSync />
         <LayersPanel />
         <RightPanel />

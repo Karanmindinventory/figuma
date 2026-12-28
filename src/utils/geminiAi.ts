@@ -178,7 +178,7 @@ function normalizeGradientInput(grad: AiGradientInput | undefined): FigumaGradie
   }
   const type = grad.type === 'radial' ? 'radial' : 'linear'
   const angle = clampNum(grad.angle, 0, 360, 135)
-  const stops = grad.stops.slice(0, 8).map((s, idx) => ({
+  const stops = grad.stops.slice(0, 24).map((s, idx) => ({
     id: `stop-${idx}`,
     position: clampNum(s?.position, 0, 100, idx === 0 ? 0 : 100),
     color: normalizeHexColor(s?.color, idx === 0 ? '#4F46E5' : '#7C3AED'),
@@ -275,7 +275,7 @@ async function blobToBase64(blob: Blob): Promise<string> {
   return btoa(binary)
 }
 
-async function captureCanvasSnapshotBase64(
+export async function captureCanvasSnapshotBase64(
   editor: Editor,
   shapeIds?: TLShapeId[]
 ): Promise<string | null> {
@@ -977,7 +977,7 @@ function extractPageDesignTokens(editor: Editor): string {
   return parts.join(' | ')
 }
 
-function summarizeCanvasContext(editor: Editor): string {
+export function summarizeCanvasContext(editor: Editor): string {
   const page = editor.getCurrentPage()
   const pageMeta = (page.meta as Record<string, unknown> | undefined)?.figumaBackground as
     | { color?: string }
@@ -1611,7 +1611,7 @@ function buildShapesFromAiElements(
   return { assetsToCreate, shapesToCreate, createdIds, maxBottom }
 }
 
-function executeChatActions(editor: Editor, actions: AiChatAction[]): number {
+export function executeChatActions(editor: Editor, actions: AiChatAction[]): number {
   if (!Array.isArray(actions) || actions.length === 0) return 0
 
   let totalApplied = 0
@@ -2448,6 +2448,7 @@ OUTPUT FORMAT (STRICT COMPACT JSON ONLY — omit unused optional fields, never p
               items.push(parsedObj)
             }
           } catch {
+            // Ignore malformed or incomplete object slices while salvaging
           }
           objStart = -1
         }
