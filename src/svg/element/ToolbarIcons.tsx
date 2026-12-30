@@ -154,3 +154,26 @@ export function SparklesIcon({ size = 18 }: { size?: number }) {
   )
 }
 
+export function QrCodeIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3h-3z" />
+      <path d="M20 14v3h1" />
+      <path d="M14 20h3v1" />
+      <path d="M20 20h1v1" />
+    </svg>
+  )
+}
+

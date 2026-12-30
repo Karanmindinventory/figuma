@@ -9,12 +9,15 @@ import {
   ImageIcon,
   PencilIcon,
   PointerIcon,
+  QrCodeIcon,
   ShapeIcon,
   SparklesIcon,
   TextIcon,
   type PointerToolId,
 } from '../svg/element'
-import { insertImageFileOnEditor } from '../utils/imageClipboard'
+import { insertImageFileOnEditor, insertImageShapeOnEditor } from '../utils/imageClipboard'
+import { generateQrCodeSvg, QR_STYLE_OPTIONS, type QrCodeStyle } from '../utils/qrCode'
+import { prepareSvgAsset } from '../utils/svgImport'
 import './BottomToolbar.css'
 
 type ShapeOption =
@@ -90,7 +93,16 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
 
   const [lastPointer, setLastPointer] = useState<PointerToolId>('select')
   const [lastShapeId, setLastShapeId] = useState<string>('rectangle')
-  const [openMenu, setOpenMenu] = useState<'pointer' | 'frame' | 'shape' | null>(null)
+  const [openMenu, setOpenMenu] = useState<'pointer' | 'frame' | 'shape' | 'qr' | null>(null)
+  const [qrText, setQrText] = useState('')
+  const [qrStyle, setQrStyle] = useState<QrCodeStyle>('classic')
+  const [qrDarkColor, setQrDarkColor] = useState('#0F172A')
+  const [qrDarkOpacity, setQrDarkOpacity] = useState(100)
+  const [qrLightColor, setQrLightColor] = useState('#FFFFFF')
+  const [qrLightOpacity, setQrLightOpacity] = useState(100)
+  const [qrPreviewSvg, setQrPreviewSvg] = useState<string | null>(null)
+  const [qrError, setQrError] = useState<string | null>(null)
+  const [qrBusy, setQrBusy] = useState(false)
   const [draggingShape, setDraggingShape] = useState<{
     option: ShapeOption
     x: number
@@ -99,6 +111,87 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
 
   const toolbarRef = useRef<HTMLDivElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const qrInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (openMenu !== 'qr') return
+    const timer = window.setTimeout(() => qrInputRef.current?.focus(), 20)
+    return () => window.clearTimeout(timer)
+  }, [openMenu])
+
+  useEffect(() => {
+    const trimmed = qrText.trim()
+    if (!trimmed) {
+      setQrPreviewSvg(null)
+      setQrError(null)
+      return
+    }
+    let cancelled = false
+    generateQrCodeSvg(trimmed, {
+      size: 136,
+      margin: 2,
+      style: qrStyle,
+      darkColor: qrDarkColor,
+      darkOpacity: qrDarkOpacity,
+      lightColor: qrLightColor,
+      lightOpacity: qrLightOpacity,
+    })
+      .then((svg) => {
+        if (!cancelled) {
+          setQrPreviewSvg(svg)
+          setQrError(null)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setQrPreviewSvg(null)
+          setQrError(err instanceof Error ? err.message : 'Unable to generate QR code')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [qrText, qrStyle, qrDarkColor, qrDarkOpacity, qrLightColor, qrLightOpacity])
+
+  const handleInsertQrCode = async () => {
+    const trimmed = qrText.trim()
+    if (!trimmed || qrBusy) {
+      setQrError('Paste a link or text first.')
+      return
+    }
+    setQrBusy(true)
+    setQrError(null)
+    try {
+      const svgText = await generateQrCodeSvg(trimmed, {
+        size: 220,
+        margin: 2,
+        style: qrStyle,
+        darkColor: qrDarkColor,
+        darkOpacity: qrDarkOpacity,
+        lightColor: qrLightColor,
+        lightOpacity: qrLightOpacity,
+      })
+      const { dataUrl, w, h } = prepareSvgAsset(svgText)
+      const label = trimmed.length > 28 ? `${trimmed.slice(0, 28)}…` : trimmed
+      insertImageShapeOnEditor(editor, {
+        src: dataUrl,
+        w,
+        h,
+        mimeType: 'image/svg+xml',
+        name: `QR · ${label}`,
+        historyLabel: 'insert-qr-code',
+      })
+      editor.setCurrentTool('select')
+      setQrText('')
+      setQrPreviewSvg(null)
+      setQrError(null)
+      setOpenMenu(null)
+    } catch (err) {
+      setQrError(err instanceof Error ? err.message : 'Failed to create QR code.')
+    } finally {
+      setQrBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (currentToolId === 'select' || currentToolId === 'hand') {
@@ -126,6 +219,11 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'q') {
+        e.preventDefault()
+        setOpenMenu((m) => (m === 'qr' ? null : 'qr'))
+        return
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return
       const target = e.target as HTMLElement | null
       if (
@@ -629,6 +727,118 @@ const TrackedBottomToolbar = track(function BottomToolbarInner() {
           </div>
 
           <div className="figuma-divider" aria-hidden="true" />
+
+          <div className="figuma-tool-group">
+            <div className="figuma-btn-wrap">
+              <button
+                type="button"
+                className={`figuma-tool-btn ${openMenu === 'qr' ? 'is-active' : ''}`}
+                onClick={() => setOpenMenu((m) => (m === 'qr' ? null : 'qr'))}
+                aria-label="QR Code Generator"
+                aria-expanded={openMenu === 'qr'}
+              >
+                <QrCodeIcon />
+              </button>
+              <ToolTooltip label="QR Generator" shortcut="Alt+Q" />
+            </div>
+
+            {openMenu === 'qr' && (
+              <div
+                className="figuma-popover figuma-qr-popover"
+                role="dialog"
+                aria-label="QR Code Generator"
+              >
+                <div className="figuma-popover-hint">Paste any URL, text, or Wi-Fi payload</div>
+                <input
+                  ref={qrInputRef}
+                  type="text"
+                  className="figuma-qr-input"
+                  placeholder="https://example.com or any text..."
+                  value={qrText}
+                  onChange={(e) => setQrText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      void handleInsertQrCode()
+                    }
+                  }}
+                />
+                <div className="figuma-qr-styles" role="radiogroup" aria-label="QR Code Style">
+                  {QR_STYLE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={qrStyle === opt.id}
+                      className={`figuma-qr-style-pill ${qrStyle === opt.id ? 'is-active' : ''}`}
+                      onClick={() => setQrStyle(opt.id)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="figuma-qr-colors">
+                  <div className="figuma-qr-color-row">
+                    <label className="figuma-qr-color-field">
+                      <span>FG</span>
+                      <input
+                        type="color"
+                        value={qrDarkColor}
+                        onChange={(e) => setQrDarkColor(e.target.value)}
+                        aria-label="QR foreground color"
+                      />
+                    </label>
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      value={qrDarkOpacity}
+                      onChange={(e) => setQrDarkOpacity(Number(e.target.value))}
+                      className="figuma-qr-slider"
+                      aria-label="QR foreground opacity"
+                    />
+                    <span className="figuma-qr-pct">{qrDarkOpacity}%</span>
+                  </div>
+                  <div className="figuma-qr-color-row">
+                    <label className="figuma-qr-color-field">
+                      <span>BG</span>
+                      <input
+                        type="color"
+                        value={qrLightColor}
+                        onChange={(e) => setQrLightColor(e.target.value)}
+                        aria-label="QR background color"
+                      />
+                    </label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={qrLightOpacity}
+                      onChange={(e) => setQrLightOpacity(Number(e.target.value))}
+                      className="figuma-qr-slider"
+                      aria-label="QR background opacity"
+                    />
+                    <span className="figuma-qr-pct">{qrLightOpacity}%</span>
+                  </div>
+                </div>
+                {qrPreviewSvg && (
+                  <div
+                    className="figuma-qr-preview"
+                    dangerouslySetInnerHTML={{ __html: qrPreviewSvg }}
+                  />
+                )}
+                {qrError && <div className="figuma-qr-error">{qrError}</div>}
+                <button
+                  type="button"
+                  className="figuma-qr-submit"
+                  disabled={!qrText.trim() || qrBusy}
+                  onClick={() => void handleInsertQrCode()}
+                >
+                  {qrBusy ? 'Generating…' : 'Insert QR on Canvas'}
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="figuma-btn-wrap">
             <button

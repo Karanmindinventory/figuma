@@ -294,6 +294,97 @@
   cursor: text;
 }
 
+.figuma-ai-chat-md {
+  white-space: normal;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.55;
+}
+
+.figuma-ai-md-p {
+  margin: 0;
+}
+
+.figuma-ai-md-heading {
+  font-weight: 700;
+  color: #09090b;
+  margin-top: 2px;
+}
+
+.figuma-ai-md-heading.level-1 {
+  font-size: 14px;
+}
+
+.figuma-ai-md-heading.level-2 {
+  font-size: 13px;
+}
+
+.figuma-ai-md-heading.level-3 {
+  font-size: 12.5px;
+}
+
+.figuma-ai-md-strong {
+  font-weight: 700;
+  color: #09090b;
+}
+
+.figuma-ai-md-em {
+  font-style: italic;
+}
+
+.figuma-ai-md-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.07);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  color: #312e81;
+}
+
+.figuma-ai-md-pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #18181b;
+  color: #f4f4f5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-x: auto;
+}
+
+.figuma-ai-md-ol,
+.figuma-ai-md-ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.figuma-ai-md-ul {
+  list-style-type: disc;
+}
+
+.figuma-ai-md-ol {
+  list-style-type: decimal;
+}
+
+.figuma-ai-md-ul.is-nested {
+  margin-top: 4px;
+  padding-left: 16px;
+  list-style-type: circle;
+  gap: 3px;
+}
+
+.figuma-ai-md-link {
+  color: #4f46e5;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .figuma-ai-chat-copy-btn {
   display: inline-flex;
   align-items: center;

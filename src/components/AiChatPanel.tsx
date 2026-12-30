@@ -12,6 +12,7 @@ import {
   type AiChatMessage,
   type AiChatSession,
 } from '../utils/geminiAi'
+import { ChatMarkdown } from '../utils/chatMarkdown'
 import './AiChatPanel.css'
 
 const STARTER_PROMPTS = [
@@ -434,7 +435,9 @@ export function AiChatPanel() {
                   ))}
                 </div>
               )}
-              <div className="figuma-ai-chat-bubble-text">{msg.text}</div>
+              <div className="figuma-ai-chat-bubble-text">
+                {msg.role === 'assistant' ? <ChatMarkdown text={msg.text} /> : msg.text}
+              </div>
               <div className="figuma-ai-chat-bubble-actions">
                 {msg.role === 'assistant' && msg.appliedCount && msg.appliedCount > 0 ? (
                   <span className="figuma-ai-chat-applied">

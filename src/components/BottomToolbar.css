@@ -280,3 +280,153 @@
   font-weight: 600;
   box-shadow: 0 8px 20px rgba(13, 153, 255, 0.35);
 }
+
+.figuma-qr-popover {
+  width: 286px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px;
+  gap: 8px;
+}
+
+.figuma-qr-styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.figuma-qr-style-pill {
+  flex: 1 1 auto;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #2a2a2a;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+}
+
+.figuma-qr-style-pill:hover {
+  background: #353535;
+  color: #ffffff;
+}
+
+.figuma-qr-style-pill.is-active {
+  background: #0d99ff;
+  border-color: #0d99ff;
+  color: #ffffff;
+}
+
+.figuma-qr-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #141414;
+  color: #ffffff;
+  font-size: 12.5px;
+  outline: none;
+  user-select: text;
+}
+
+.figuma-qr-input:focus {
+  border-color: #0d99ff;
+}
+
+.figuma-qr-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.figuma-qr-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.figuma-qr-slider {
+  flex: 1;
+  accent-color: #0d99ff;
+  cursor: pointer;
+}
+
+.figuma-qr-pct {
+  width: 34px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.figuma-qr-color-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+
+.figuma-qr-color-field input[type='color'] {
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.figuma-qr-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 10px;
+  background-color: #e2e8f0;
+  background-image:
+    linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+    linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+    linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+
+.figuma-qr-preview svg {
+  display: block;
+  width: 124px;
+  height: auto;
+  max-height: 146px;
+}
+
+.figuma-qr-error {
+  font-size: 11.5px;
+  color: #fca5a5;
+}
+
+.figuma-qr-submit {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #0d99ff;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.figuma-qr-submit:hover:not(:disabled) {
+  background: #0b8ae6;
+}
+
+.figuma-qr-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
