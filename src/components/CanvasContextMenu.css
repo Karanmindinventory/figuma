@@ -1,0 +1,88 @@
+.figuma-context-menu {
+  position: fixed;
+  min-width: 210px;
+  padding: 6px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+  z-index: 10050;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #1e1e1e;
+  user-select: none;
+  pointer-events: auto;
+}
+
+.figuma-context-menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #1e1e1e;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.figuma-context-menu-item:hover:not(:disabled) {
+  background: #0d99ff;
+  color: #ffffff;
+}
+
+.figuma-context-menu-item:hover:not(:disabled) .figuma-context-menu-shortcut {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.figuma-context-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.figuma-context-menu-item.is-danger:hover:not(:disabled) {
+  background: #e03131;
+  color: #ffffff;
+}
+
+.figuma-context-menu-shortcut {
+  font-size: 11px;
+  color: #888888;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+
+.figuma-context-menu-sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: #ededed;
+}
+
+.figuma-context-submenu-wrap {
+  position: relative;
+}
+
+.figuma-context-submenu {
+  position: absolute;
+  top: -6px;
+  left: calc(100% + 4px);
+  min-width: 168px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+}
+

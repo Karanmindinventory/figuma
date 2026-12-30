@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "figuma": {
+      "command": "node",
+      "args": [
+        "/home/mind/TheSourceFigma/Figuma/mcp/figuma-mcp-server.mjs"
+      ]
+    }
+  }
+}
+
